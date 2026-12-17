@@ -156,13 +156,9 @@ Get-FileHash .\LangForge.exe -Algorithm SHA256
 
 ---
 
-## 📄 License
-
-LangForge is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0). You may use, study, modify and share it; if you distribute a modified version, you must release its source code under the same license.
-
 ## 📜 Third-Party Licenses
 
-LangForge bundles third-party open-source components (MIT, BSD, Apache-2.0, PSF, MPL-2.0 and others). Their copyright notices and license texts are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) and are also available in the app: **Help → About → Third-Party Licenses**.
+LangForge is proprietary software and bundles third-party open-source components (MIT, BSD, Apache-2.0, PSF, MPL-2.0 and others). Their copyright notices and license texts are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) and are also available in the app: **Help → About → Third-Party Licenses**.
 
 ---
 
@@ -248,5 +244,5 @@ Translation results are AI-generated and may not always be accurate.
 
 ---
 
-*Copyright © 2026 GoOnSoft. Licensed under GPL-3.0.*  
+*Copyright © 2026 GoOnSoft. All rights reserved.*  
 *Built with ❤️ by Toya Kyo — Solo Developer from Taiwan 🇹🇼*
