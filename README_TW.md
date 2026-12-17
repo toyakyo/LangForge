@@ -124,7 +124,7 @@ python LangForge.py
 
 | 版本 | 日期 | 重點 |
 | --- | --- | --- |
-| V1.5.20 | 2026-12-17 | 設定檔改為安全寫入（先寫暫存檔再替換），讀取失敗時先備份原檔並提示，不再因存檔中斷而遺失 API Key；簡易模式與自動切換引擎改由主執行緒更新畫面，減少偶發卡住 |
+| V1.5.20 | 2026-12-17 | 設定檔改為安全寫入（先寫暫存檔再替換），讀取失敗時先備份原檔並提示，不再因存檔中斷而遺失 API Key；簡易模式與自動切換引擎改由主執行緒更新畫面，減少偶發卡住；改以 GPL-3.0 授權釋出 |
 | V1.5.19 | 2026-10-30 | 安裝 OLLAMA／下載模型前新增說明與確認視窗，顯示實際 `ollama pull` 進度並於完成後確認模型可用，補齊網路／空間／服務未啟動等錯誤提示；已安裝 OLLAMA 時改為直接啟動 |
 | V1.5.18 | 2026-10-13 | 新增「關於 → 第三方授權」聲明；移除 chardet（LGPL）相依 |
 | V1.5.17 | 2026-10-12 | 公開版不再附帶 OEM 授權相關資源檔 |
@@ -147,11 +147,13 @@ https://goonsoft.tw2.nde.tw/tutorial/tutorial.php
 
 ## 授權
 
-Copyright © 2026 GoOnSoft. All rights reserved.
+LangForge 以 [GNU 通用公共授權條款第 3 版](LICENSE)（GPL-3.0）釋出。您可以自由使用、研究、修改與散布；若散布修改後的版本，必須以相同授權公開其原始碼。
+
+Copyright © 2026 GoOnSoft.
 
 ### 第三方授權
 
-LangForge 為專有軟體，內含第三方開源元件（MIT、BSD、Apache-2.0、PSF、MPL-2.0 等）。其著作權聲明與授權全文請見 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，程式內亦可從「說明 → 關於 → 第三方授權」開啟。
+LangForge 內含第三方開源元件（MIT、BSD、Apache-2.0、PSF、MPL-2.0 等）。其著作權聲明與授權全文請見 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，程式內亦可從「說明 → 關於 → 第三方授權」開啟。
 
 ---
 
@@ -165,5 +167,5 @@ LangForge 由個人獨立開發。如果這個工具讓你玩到了原本看不�
 
 ---
 
-*Copyright © 2026 GoOnSoft. All rights reserved.*  
+*Copyright © 2026 GoOnSoft. 以 GPL-3.0 授權釋出。*  
 *Built with ❤️ by Toya Kyo — Solo Developer from Taiwan 🇹🇼*

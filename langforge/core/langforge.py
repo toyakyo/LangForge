@@ -3,7 +3,7 @@ AI-powered game screenshot translation tool.
 
 Copyright (c) 2026 Toya Kyo (GoOnSoft)
 GitHub : https://github.com/toyakyo
-License: Copyright © 2026 GoOnSoft. All rights reserved.
+License: GNU General Public License v3.0 (SPDX: GPL-3.0-only), see LICENSE
 
 需要安裝的第三方套件（一鍵安裝）:
   pip install anthropic google-genai groq mistralai openai pillow
@@ -279,7 +279,7 @@ OLLAMA_DEFAULT_MODEL = "qwen2.5vl:7b" if IS_OEM else "gemma4:12b-it-qat"
 DEBUG_COORD = False  # True = 輸出座標診斷 log（開發用，發布前設為 False）
 ABOUT_GITHUB = "https://github.com/toyakyo"
 ABOUT_AUTHOR = "Toya Kyo"
-ABOUT_LICENSE = "Copyright © 2026 GoOnSoft. All rights reserved."
+ABOUT_LICENSE = "GPL-3.0 · Copyright © 2026 GoOnSoft"
 TUTORIAL_URL = "https://goonsoft.tw2.nde.tw/tutorial/tutorial.php"
 # 檢查更新：讀取此 JSON {"version": "V1.5.20", "url": "下載頁"}（僅提醒，不下載）
 UPDATE_URL = "https://goonsoft.tw2.nde.tw/tutorial/version.json"
