@@ -53,3 +53,9 @@ oem_icon.ico
 
 # Visual Studio 暫存
 .vs/
+
+# 設定檔安全寫入的暫存檔與讀取失敗時的備份（含 API Key，不得上傳）
+langforge/config/configs.json.tmp
+langforge/config/configs.json.bad-*
+configs.json.tmp
+configs.json.bad-*

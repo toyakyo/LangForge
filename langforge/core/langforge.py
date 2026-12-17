@@ -1,4 +1,4 @@
-"""LangForge V1.5.19
+"""LangForge V1.5.20
 AI-powered game screenshot translation tool.
 
 Copyright (c) 2026 Toya Kyo (GoOnSoft)
@@ -271,7 +271,7 @@ def _load_third_party_text():
 # ==========================================
 # 關於資訊常數
 # ==========================================
-ABOUT_VERSION = "V1.5.19"
+ABOUT_VERSION = "V1.5.20"
 
 # 「下載預設模型」實際執行的 ollama pull 目標；告知視窗與下載流程都讀這一個值，避免文字與行為不一致
 # 公開版 gemma4:12b-it-qat；OEM 版 qwen2.5vl:7b（OLLAMA 官方 tag 無 dash，寫成 qwen2.5-vl 會 pull 失敗）
@@ -281,7 +281,7 @@ ABOUT_GITHUB = "https://github.com/toyakyo"
 ABOUT_AUTHOR = "Toya Kyo"
 ABOUT_LICENSE = "Copyright © 2026 GoOnSoft. All rights reserved."
 TUTORIAL_URL = "https://goonsoft.tw2.nde.tw/tutorial/tutorial.php"
-# 檢查更新：讀取此 JSON {"version": "V1.5.19", "url": "下載頁"}（僅提醒，不下載）
+# 檢查更新：讀取此 JSON {"version": "V1.5.20", "url": "下載頁"}（僅提醒，不下載）
 UPDATE_URL = "https://goonsoft.tw2.nde.tw/tutorial/version.json"
 
 # ==========================================
@@ -664,6 +664,9 @@ UI_STRINGS = {
         "lbl_session_ended_live": "錄製中",
         "lbl_session_info": "{name}  {start} → {end}  共 {frames} 幀  {plat}",
         "dlg_confirm_delete": "確認刪除",
+        "dlg_config_reset_title": "設定已重設",
+        "dlg_config_reset": "設定檔讀取失敗，本次已改用預設值。\n\n原本的設定（含 API Key）已另存為：\n{path}\n\n若要還原，請關閉 LangForge，把該檔改名回 configs.json 後重新啟動。",
+        "dlg_config_blocked": "設定檔讀取失敗，且無法建立備份。為保護原本的設定（含 API Key），本次執行不會儲存任何設定變更。\n\n設定檔位置：\n{path}",
         "dlg_delete_session": "刪除場次「{name}」及所有截圖？此操作不可復原。",
         "dlg_add_category": "新增主類別",
         "dlg_rename_category": "改名主類別",
@@ -1106,6 +1109,9 @@ UI_STRINGS = {
         "lbl_session_ended_live": "Recording",
         "lbl_session_info": "{name}  {start} → {end}  {frames} frames  {plat}",
         "dlg_confirm_delete": "Confirm Delete",
+        "dlg_config_reset_title": "Settings Reset",
+        "dlg_config_reset": "Your settings file could not be read, so defaults are in use for now.\n\nYour previous settings (including API keys) were saved as:\n{path}\n\nTo restore them, close LangForge, rename that file back to configs.json, and restart.",
+        "dlg_config_blocked": "Your settings file could not be read and a backup could not be created. To protect your previous settings (including API keys), changes will not be saved in this session.\n\nSettings file:\n{path}",
         "dlg_delete_session": "Delete session \"{name}\" and all screenshots? This cannot be undone.",
         "dlg_add_category": "Add Category",
         "dlg_rename_category": "Rename Category",
@@ -1634,6 +1640,28 @@ def _detect_ui_lang() -> str:
     return "zh" if lang.lower().startswith("zh") else "en"
 
 
+# ── 設定檔安全讀寫 ──
+# 寫入：先寫 configs.json.tmp 再 os.replace 原子替換，寫到一半中斷也不會留下半個檔案。
+# 讀取失敗：先把原檔另存為 configs.json.bad-時間，再用預設值；原本的 API Key 不會被下一次存檔蓋掉。
+#           備份失敗時本次執行不寫設定檔（寧可設定不保存，也不覆蓋原檔）。
+_CONFIG_LOCK = threading.RLock()   # 主執行緒與背景執行緒都會存檔，序列化寫入
+CONFIG_LOAD_ERROR = ""             # 非空 = 本次啟動讀取失敗，值為備份檔路徑（或原檔路徑，若備份失敗）
+_CONFIG_WRITE_BLOCKED = False      # True = 讀取失敗且備份失敗，本次執行不寫設定檔
+
+
+def _backup_broken_config():
+    global CONFIG_LOAD_ERROR, _CONFIG_WRITE_BLOCKED
+    bad = f"{KEY_FILE}.bad-{time.strftime('%Y%m%d-%H%M%S')}"
+    try:
+        shutil.copy2(KEY_FILE, bad)
+        CONFIG_LOAD_ERROR = bad
+        log(f"設定檔讀取失敗，原檔已備份為 {bad}")
+    except OSError as e:
+        CONFIG_LOAD_ERROR = KEY_FILE
+        _CONFIG_WRITE_BLOCKED = True
+        log(f"設定檔讀取失敗且無法備份（{e}），本次執行不寫入設定檔以保護原檔")
+
+
 def load_config():
     today = _get_pacific_date()
     default = {eng: "" for eng in ENGINE_ORDER}
@@ -1701,21 +1729,44 @@ def load_config():
         return data
     except Exception as e:
         log(f"載入配置失敗: {e}")
+        _backup_broken_config()
         return default
 
 
 def save_config(data):
-    try:
-        data["date"] = _get_pacific_date()
-        # 儲存前將 API Key 混淆，避免明文寫入 configs.json
-        save_data = dict(data)
-        for provider in ENGINE_ORDER:
-            if save_data.get(provider):
-                save_data[provider] = obfuscate_key(save_data[provider])
-        with open(KEY_FILE, "w", encoding="utf-8") as f:
-            json.dump(save_data, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        log(f"儲存配置失敗: {e}")
+    if _CONFIG_WRITE_BLOCKED:
+        log("設定檔讀取失敗且未能備份，略過儲存以保護原檔")
+        return
+    with _CONFIG_LOCK:
+        tmp = KEY_FILE + ".tmp"
+        try:
+            data["date"] = _get_pacific_date()
+            # 深複製：其他執行緒可能同時修改 config，避免序列化途中 dict 變動
+            save_data = copy.deepcopy(data)
+            # 儲存前將 API Key 混淆，避免明文寫入 configs.json
+            for provider in ENGINE_ORDER:
+                if save_data.get(provider):
+                    save_data[provider] = obfuscate_key(save_data[provider])
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(save_data, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            # Windows 上防毒軟體可能短暫鎖住目標檔，稍候重試
+            for _i in range(5):
+                try:
+                    os.replace(tmp, KEY_FILE)
+                    break
+                except PermissionError:
+                    if _i == 4:
+                        raise
+                    time.sleep(0.1)
+        except Exception as e:
+            log(f"儲存配置失敗: {e}")
+            try:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+            except OSError:
+                pass
 
 
 # ==========================================
@@ -3319,15 +3370,15 @@ def _fetch_models_from_api(eng: str, api_key: str) -> list:
 class LangForgeApp:
     def __init__(self, root, splash=None):
         self.root = root
-        self.root.title("LangForge  V1.5.19")
+        self.root.title("LangForge  V1.5.20")
         _days_left = _oem_license_days_left()
         if _days_left is not None:
             if _days_left < 0:
-                self.root.title("LangForge  V1.5.19  －  " + S("status_oem_expired").format(
+                self.root.title("LangForge  V1.5.20  －  " + S("status_oem_expired").format(
                     date=OEM_LICENSE_EXPIRY.replace("-", "/")))
                 log(f"[OEM] 授權評估期已於 {OEM_LICENSE_EXPIRY} 屆期")
             elif _days_left <= OEM_LICENSE_WARN_DAYS:
-                self.root.title("LangForge  V1.5.19  －  " + S("oem_countdown").format(days=_days_left))
+                self.root.title("LangForge  V1.5.20  －  " + S("oem_countdown").format(days=_days_left))
                 log(f"[OEM] 授權評估期剩餘 {_days_left} 天（{OEM_LICENSE_EXPIRY} 屆期）")
             else:
                 log(f"[OEM] 授權評估期剩餘 {_days_left} 天（{OEM_LICENSE_EXPIRY} 屆期）")
@@ -3629,7 +3680,7 @@ class LangForgeApp:
         self.simple_auto_var = tk.BooleanVar(value=False)
         self._simple_trans_btn = ttk.Button(
             btn_row7, text=S("btn_simple_translate"),
-            command=lambda: threading.Thread(target=self._simple_translate, daemon=True).start())
+            command=self._start_simple_translate)
         self._simple_trans_btn.pack(side="right")
         _ab7 = ttk.Button(btn_row7, text=S("btn_abandon_task"), command=self._abandon_task, state="disabled")
         _ab7.pack(side="right", padx=(0, 4))
@@ -4677,9 +4728,18 @@ class LangForgeApp:
             def _finish():
                 splash.close()
                 self.root.deiconify()
+                self._warn_config_reset()
             self.root.after(300, _finish)
         else:
             self.root.deiconify()
+            self.root.after(300, self._warn_config_reset)
+
+    def _warn_config_reset(self):
+        """啟動時設定檔讀取失敗：告知使用者已改用預設值，以及原檔備份位置。"""
+        if not CONFIG_LOAD_ERROR:
+            return
+        key = "dlg_config_blocked" if _CONFIG_WRITE_BLOCKED else "dlg_config_reset"
+        messagebox.showwarning(S("dlg_config_reset_title"), S(key).format(path=CONFIG_LOAD_ERROR), parent=self.root)
 
     # ══════════════════════════════════════════
     # Tab 切換事件
@@ -6815,7 +6875,37 @@ class LangForgeApp:
             self._set_status(dot, "gray")
         self._monitor_job = self.root.after(1200, self._monitor_loop)
 
+    def _call_in_main(self, fn, timeout: float = 5.0):
+        """在主執行緒執行 fn 並回傳結果；從背景執行緒呼叫時會等待主執行緒做完。
+        Tkinter 不是執行緒安全的，背景執行緒要改 UI 或讀 Tk 變數都走這裡。"""
+        if threading.current_thread() is threading.main_thread():
+            return fn()
+        box = {}
+        evt = threading.Event()
+
+        def _run():
+            try:
+                box["v"] = fn()
+            except Exception as e:
+                box["e"] = e
+            finally:
+                evt.set()
+
+        self.root.after(0, _run)
+        if not evt.wait(timeout):
+            raise TimeoutError("主執行緒忙碌，UI 操作逾時")
+        if "e" in box:
+            raise box["e"]
+        return box.get("v")
+
     def _start_elapsed_timer(self):
+        # 背景執行緒呼叫時交給主執行緒啟動計時器，並等它真的啟動，
+        # 確保之後的 _stamp_elapsed 讀得到 _trans_start_time
+        if threading.current_thread() is not threading.main_thread():
+            evt = threading.Event()
+            self._after(0, lambda: (self._start_elapsed_timer(), evt.set()))
+            evt.wait(timeout=2)
+            return
         if getattr(self, "_elapsed_timer_id", None):
             self.root.after_cancel(self._elapsed_timer_id)
             self._elapsed_timer_id = None
@@ -6847,13 +6937,19 @@ class LangForgeApp:
             return
         if not getattr(self, "_trans_start_time", None):
             return
-        if getattr(self, "_elapsed_timer_id", None):
-            self.root.after_cancel(self._elapsed_timer_id)
-            self._elapsed_timer_id = None
+        # 可能從背景執行緒呼叫：after_cancel 移到主執行緒的 _freeze 裡做。
+        # 記下目前的計時器 id，若期間已有新任務重啟計時器就不去取消新的那個。
+        timer_id = getattr(self, "_elapsed_timer_id", None)
         total_secs = time.time() - self._trans_start_time
-        self._trans_start_time = None
+        self._trans_start_time = None   # _elapsed_tick 看到 None 也會自行停止
 
-        def _freeze(api=api_secs, total=total_secs):
+        def _freeze(api=api_secs, total=total_secs, tid=timer_id):
+            if tid and getattr(self, "_elapsed_timer_id", None) == tid:
+                try:
+                    self.root.after_cancel(tid)
+                except Exception:
+                    pass
+                self._elapsed_timer_id = None
             if not (hasattr(self, "timing_label") and self.timing_label.winfo_exists()):
                 return
             if api is not None:
@@ -7988,31 +8084,44 @@ class LangForgeApp:
         except Exception:
             pass
 
-    def _simple_translate(self, image_pil=None):
+    def _start_simple_translate(self, image_pil=None):
+        """主執行緒：擷取畫面並快照 UI 設定，再交給背景執行緒翻譯。
+        背景執行緒不直接讀 Tk 變數（與進階模式的 snap_* 作法一致）。"""
+        if image_pil is None:
+            image_pil = self._try_capture()
+        try:
+            timeout = int(self.ollama_timeout_var.get() or OLLAMA_TIMEOUT)
+        except (ValueError, AttributeError):
+            timeout = OLLAMA_TIMEOUT
+        snap = {
+            "model": self.simple_model_var.get() if hasattr(self, "simple_model_var") else "",
+            "src_lang": self.src_lang_var.get(),
+            "tgt_lang": self.tgt_lang_var.get(),
+            "timeout": timeout,
+        }
+        threading.Thread(target=self._simple_translate, args=(image_pil, snap), daemon=True).start()
+
+    def _simple_translate(self, image_pil=None, snap=None):
         log("[簡易模式] 單次翻譯觸發")
+        snap = snap or {}
         self._tls.gen = my_gen = self._gen
         self._inflight_gen = my_gen
         self.root.after(0, self._refresh_abandon_btn)
         self._simple_translating = True
         try:
             if image_pil is None:
-                image_pil = self._try_capture()
-            if image_pil is None:
                 self._set_status(S("status_win_missing"), "red")
                 return
-            model = self.simple_model_var.get() if hasattr(self, "simple_model_var") else ""
+            model = snap.get("model", "")
             if not model:
                 self._set_status(S("status_choose_local_model"), "red")
                 return
-            src_lang = self.src_lang_var.get()
-            tgt_lang = self.tgt_lang_var.get()
+            src_lang = snap.get("src_lang", "")
+            tgt_lang = snap.get("tgt_lang", "")
             prompt = build_simple_prompt(src_lang, tgt_lang)
             self._set_status(S("status_analyzing").format(engine="OLLAMA", model=model), "orange")
             self._start_elapsed_timer()
-            try:
-                timeout = int(self.ollama_timeout_var.get() or OLLAMA_TIMEOUT)
-            except (ValueError, AttributeError):
-                timeout = OLLAMA_TIMEOUT
+            timeout = snap.get("timeout", OLLAMA_TIMEOUT)
             try:
                 result = call_ollama(model, image_pil, prompt, timeout=timeout,
                                      engine_type="simple")
@@ -8078,7 +8187,7 @@ class LangForgeApp:
                         if now - getattr(self, "_simple_last_trans_time", 0.0) >= 3.0:
                             self._simple_last_hash = h
                             self._simple_last_trans_time = now
-                            threading.Thread(target=self._simple_translate, args=(img,), daemon=True).start()
+                            self._start_simple_translate(img)
         except Exception:
             pass
         self._simple_auto_job = self.root.after(500, self._simple_auto_loop)
@@ -9032,16 +9141,29 @@ class LangForgeApp:
                     log(f"[quota] 學習到 {model} limit=0，已記錄，嘗試自動切換...")
                     self._after(0, self._refresh_quota)
                     self._after(0, self._refresh_quota_table)
-                    if self._auto_switch_model():
+                    # 自動切換會改動引擎/模型/API Key 欄位，必須在主執行緒執行；
+                    # 切換後的新值也在主執行緒讀出來，背景執行緒不直接碰 Tk 元件
+                    def _switch_and_snap():
+                        if not self._auto_switch_model():
+                            return None
+                        return {
+                            "snap_engine":  self.engine_var.get(),
+                            "snap_model":   self.model_var.get(),
+                            "snap_api_key": self.api_entry.get().strip(),
+                        }
+                    try:
+                        switched = None if self._is_stale() else self._call_in_main(_switch_and_snap)
+                    except Exception as _sw_err:
+                        log(f"[quota] 自動切換失敗: {_sw_err}")
+                        switched = None
+                    if switched:
                         log(f"[quota] limit=0 觸發自動切換成功，重新送出翻譯請求...")
                         # 用新引擎/模型的快照重新加入佇列
                         new_snap = {
                             "snap_src_lang":      task.get("snap_src_lang", src_lang),
                             "snap_tgt_lang":      task.get("snap_tgt_lang", tgt_lang),
                             "snap_engine_mode":   engine_mode,
-                            "snap_engine":        self.engine_var.get(),
-                            "snap_model":         self.model_var.get(),
-                            "snap_api_key":       self.api_entry.get().strip(),
+                            **switched,
                             "snap_ollama_model":  task.get("snap_ollama_model", ""),
                             "snap_ollama_timeout": task.get("snap_ollama_timeout", str(OLLAMA_TIMEOUT)),
                             "snap_target_window": target_win,
