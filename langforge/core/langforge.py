@@ -6448,15 +6448,27 @@ class LangForgeApp:
         # all_screens=True 讓 Pillow 抓整個虛擬桌面（含副螢幕）
         return ImageGrab.grab(bbox=(px1, py1, px2, py2), all_screens=True).convert("RGB")
 
-    def _try_capture(self):
+    def _capture_params(self):
+        """主執行緒：讀出擷取需要的 Tk 設定，讓背景執行緒不必碰 Tk 變數。"""
+        try:
+            crop_top = max(0, int(self.crop_top_var.get()))
+        except (ValueError, AttributeError):
+            crop_top = 0
+        try:
+            target = self.title_var.get().lower().strip()
+        except AttributeError:
+            target = ""
+        return {"target": target, "crop_top": crop_top}
+
+    def _try_capture(self, params=None):
+        """擷取目標視窗。params 由 _capture_params() 在主執行緒先讀好時，
+        這裡不碰任何 Tk 元件，可以在背景執行緒執行。"""
+        if params is None:
+            params = self._capture_params()
         try:
             if not IS_WIN:
-                try:
-                    _ct = max(0, int(self.crop_top_var.get()))
-                except ValueError:
-                    _ct = 0
-                return self._grab_window_hwnd(SCREEN_HWND, _ct)
-            target = self.title_var.get().lower().strip()
+                return self._grab_window_hwnd(SCREEN_HWND, params["crop_top"])
+            target = params["target"]
             if not target:
                 log("[capture] title_var 為空，無法擷取")
                 return None
@@ -6490,13 +6502,7 @@ class LangForgeApp:
             if not hwnd:
                 log(f"[capture] 找不到視窗 hwnd，target={target!r}")
                 return None
-            try:
-                crop_top = int(self.crop_top_var.get())
-            except ValueError:
-                crop_top = 0
-            if crop_top < 0:
-                crop_top = 0
-            return self._grab_window_hwnd(hwnd, crop_top)
+            return self._grab_window_hwnd(hwnd, params["crop_top"])
         except Exception as e:
             self._try_capture_hwnd = None  # 出錯時清除快取
             log(f"[capture] _try_capture 例外: {e}")
@@ -6882,8 +6888,14 @@ class LangForgeApp:
             return fn()
         box = {}
         evt = threading.Event()
+        lock = threading.Lock()
+        state = {"s": "pending"}   # pending → running，或 pending → cancelled
 
         def _run():
+            with lock:
+                if state["s"] == "cancelled":
+                    return          # 背景已放棄，就不要再做，以免事後才改動 UI
+                state["s"] = "running"
             try:
                 box["v"] = fn()
             except Exception as e:
@@ -6893,7 +6905,12 @@ class LangForgeApp:
 
         self.root.after(0, _run)
         if not evt.wait(timeout):
-            raise TimeoutError("主執行緒忙碌，UI 操作逾時")
+            with lock:
+                if state["s"] == "pending":
+                    state["s"] = "cancelled"
+                    raise TimeoutError("主執行緒忙碌，UI 操作逾時（已取消，不會再執行）")
+            # 主執行緒已經開始執行：等它做完，讓背景依實際結果走下去
+            evt.wait()
         if "e" in box:
             raise box["e"]
         return box.get("v")
@@ -8085,10 +8102,9 @@ class LangForgeApp:
             pass
 
     def _start_simple_translate(self, image_pil=None):
-        """主執行緒：擷取畫面並快照 UI 設定，再交給背景執行緒翻譯。
-        背景執行緒不直接讀 Tk 變數（與進階模式的 snap_* 作法一致）。"""
-        if image_pil is None:
-            image_pil = self._try_capture()
+        """主執行緒：快照 UI 設定（含擷取參數），再交給背景執行緒擷取與翻譯。
+        背景執行緒不直接讀 Tk 變數（與進階模式的 snap_* 作法一致）；
+        擷取本身在背景做，擷取較慢時介面不會卡住。"""
         try:
             timeout = int(self.ollama_timeout_var.get() or OLLAMA_TIMEOUT)
         except (ValueError, AttributeError):
@@ -8098,6 +8114,7 @@ class LangForgeApp:
             "src_lang": self.src_lang_var.get(),
             "tgt_lang": self.tgt_lang_var.get(),
             "timeout": timeout,
+            "capture": None if image_pil is not None else self._capture_params(),
         }
         threading.Thread(target=self._simple_translate, args=(image_pil, snap), daemon=True).start()
 
@@ -8109,6 +8126,8 @@ class LangForgeApp:
         self.root.after(0, self._refresh_abandon_btn)
         self._simple_translating = True
         try:
+            if image_pil is None and snap.get("capture") is not None:
+                image_pil = self._try_capture(snap["capture"])
             if image_pil is None:
                 self._set_status(S("status_win_missing"), "red")
                 return
