@@ -4,9 +4,9 @@
 
 > 📖 [English README](https://github.com/toyakyo/LangForge/blob/master/README.md)
 
-[![Version](https://img.shields.io/badge/版本-V1.5.20-blue?style=flat-square)](https://github.com/toyakyo/LangForge/releases) [![Platform](https://img.shields.io/badge/平台-Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat-square&logo=windows)](https://github.com/toyakyo/LangForge) [![Open Source](https://img.shields.io/badge/開源-GitHub-333?style=flat-square&logo=github)](https://github.com/toyakyo/LangForge)
+[![Version](https://img.shields.io/badge/版本-V1.5.22-blue?style=flat-square)](https://github.com/toyakyo/LangForge/releases) [![Platform](https://img.shields.io/badge/平台-Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat-square&logo=windows)](https://github.com/toyakyo/LangForge) [![Open Source](https://img.shields.io/badge/開源-GitHub-333?style=flat-square&logo=github)](https://github.com/toyakyo/LangForge)
 
-[📥 下載](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php#download) • [📖 完整教學](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php) • [💬 社群](https://www.facebook.com/groups/2150940378645437) • [☕ Ko-fi](https://ko-fi.com/toyakyo) • [💜 Patreon](https://www.patreon.com/cw/LangForge)
+[📥 下載](https://github.com/toyakyo/LangForge/releases/latest) • [📖 完整教學](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php) • [💬 社群](https://www.facebook.com/groups/2150940378645437)
 
 ---
 
@@ -32,24 +32,20 @@
 
 ### 方式一：下載執行檔（推薦）
 
-1. 從[下載頁面](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php#download)下載最新版 `LangForge_V1.5.20.zip`
-2. 解壓縮後直接執行 `LangForge.exe`（無需安裝 Python）
-3. 建議執行前驗證 SHA256：
-
-```
-0EEF1F73CF69909E17DE876AAA235D5A3CFB6CA5091482FECA10278E7DABDB0D
-```
+1. 從 [GitHub Releases](https://github.com/toyakyo/LangForge/releases/latest) 下載 `LangForge-<版本>-win-x64.zip`
+2. 解壓縮後直接執行 `LangForge.exe`，不需另外安裝任何東西
+3. 建議執行前驗證 SHA256（各檔案的值列在該版 Release 說明）：
 
 ```powershell
-Get-FileHash .\LangForge.exe -Algorithm SHA256
+Get-FileHash .\LangForge-1.5.22-win-x64.zip -Algorithm SHA256
 ```
 
-> 若雜湊值不符，請勿執行，並從官方頁面重新下載。
+> 若雜湊值不符，請勿執行，並從官方 Releases 頁面重新下載。
 
 ### Linux / macOS（實驗版）
 
-1. 從[下載頁面](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php#download)下載 Linux（Ubuntu 22.04 以上，X11）或 macOS（Apple Silicon）版壓縮檔，兩者的 SHA256 都列在下載頁
-2. 解壓縮：`tar -xzf LangForge_<版本>_<linux|macos>.tar.gz`
+1. 從 [GitHub Releases](https://github.com/toyakyo/LangForge/releases/latest) 下載 Linux（Ubuntu 22.04 以上，X11）或 macOS（Apple Silicon）版壓縮檔
+2. 解壓縮：`tar -xzf LangForge-<版本>-<linux-x64|macos-arm64>.tar.gz`
 3. Linux：先 `sudo apt install fonts-noto-cjk`，再 `chmod +x LangForge && ./LangForge`
 4. macOS：`xattr -cr LangForge && chmod +x LangForge && ./LangForge`，並在系統設定允許終端機的「螢幕錄製」
 
@@ -61,7 +57,7 @@ Get-FileHash .\LangForge.exe -Algorithm SHA256
 git clone https://github.com/toyakyo/LangForge.git
 cd LangForge
 pip install -r requirements.txt
-python LangForge.py
+python main.py
 ```
 
 ---
@@ -124,6 +120,8 @@ python LangForge.py
 
 | 版本 | 日期 | 重點 |
 | --- | --- | --- |
+| V1.5.22 | 2026-12-21 | 改以 GitHub Releases 發布；移除贊助連結 |
+| V1.5.21 | 2026-12-21 | 改以 GPL-3.0 授權釋出 |
 | V1.5.20 | 2026-12-17 | 設定檔改為安全寫入（先寫暫存檔再替換），讀取失敗時先備份原檔並提示，不再因存檔中斷而遺失 API Key；簡易模式與自動切換引擎改由主執行緒更新畫面，減少偶發卡住 |
 | V1.5.19 | 2026-10-30 | 安裝 OLLAMA／下載模型前新增說明與確認視窗，顯示實際 `ollama pull` 進度並於完成後確認模型可用，補齊網路／空間／服務未啟動等錯誤提示；已安裝 OLLAMA 時改為直接啟動 |
 | V1.5.18 | 2026-10-13 | 新增「關於 → 第三方授權」聲明；移除 chardet（LGPL）相依 |
@@ -155,13 +153,9 @@ LangForge 是以 GPL-3.0 授權的自由軟體，內含第三方開源元件（M
 
 ---
 
-## 支持開發
+## 社群與回報
 
-LangForge 由個人獨立開發。如果這個工具讓你玩到了原本看不懂的遊戲，歡迎支持開發者持續更新 🙏
-
-- ☕ Ko-fi：https://ko-fi.com/toyakyo
-- 💜 Patreon：https://www.patreon.com/cw/LangForge
-- 💬 Facebook 社群：https://www.facebook.com/groups/2150940378645437
+使用上有問題歡迎到 [Issues](https://github.com/toyakyo/LangForge/issues) 回報，或到 [Facebook 社群](https://www.facebook.com/groups/2150940378645437) 交流。
 
 ---
 

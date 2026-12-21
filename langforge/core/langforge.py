@@ -1,4 +1,4 @@
-"""LangForge V1.5.21
+"""LangForge V1.5.22
 AI-powered game screenshot translation tool.
 
 Copyright (c) 2026 Toya Kyo (GoOnSoft)
@@ -271,7 +271,7 @@ def _load_third_party_text():
 # ==========================================
 # 關於資訊常數
 # ==========================================
-ABOUT_VERSION = "V1.5.21"
+ABOUT_VERSION = "V1.5.22"
 
 # 「下載預設模型」實際執行的 ollama pull 目標；告知視窗與下載流程都讀這一個值，避免文字與行為不一致
 # 公開版 gemma4:12b-it-qat；OEM 版 qwen2.5vl:7b（OLLAMA 官方 tag 無 dash，寫成 qwen2.5-vl 會 pull 失敗）
@@ -3370,15 +3370,15 @@ def _fetch_models_from_api(eng: str, api_key: str) -> list:
 class LangForgeApp:
     def __init__(self, root, splash=None):
         self.root = root
-        self.root.title("LangForge  V1.5.21")
+        self.root.title("LangForge  V1.5.22")
         _days_left = _oem_license_days_left()
         if _days_left is not None:
             if _days_left < 0:
-                self.root.title("LangForge  V1.5.21  －  " + S("status_oem_expired").format(
+                self.root.title("LangForge  V1.5.22  －  " + S("status_oem_expired").format(
                     date=OEM_LICENSE_EXPIRY.replace("-", "/")))
                 log(f"[OEM] 授權評估期已於 {OEM_LICENSE_EXPIRY} 屆期")
             elif _days_left <= OEM_LICENSE_WARN_DAYS:
-                self.root.title("LangForge  V1.5.21  －  " + S("oem_countdown").format(days=_days_left))
+                self.root.title("LangForge  V1.5.22  －  " + S("oem_countdown").format(days=_days_left))
                 log(f"[OEM] 授權評估期剩餘 {_days_left} 天（{OEM_LICENSE_EXPIRY} 屆期）")
             else:
                 log(f"[OEM] 授權評估期剩餘 {_days_left} 天（{OEM_LICENSE_EXPIRY} 屆期）")
@@ -5757,15 +5757,13 @@ class LangForgeApp:
     def _show_about(self):
 
         FB_URL      = "https://www.facebook.com/groups/2150940378645437"
-        KOFI_URL    = "https://ko-fi.com/toyakyo"
-        PATREON_URL = "https://patreon.com/cw/LangForge"
         win = tk.Toplevel(self.root)
         win.title(S("menu_about"))
         _load_app_icon(win)
         win.resizable(False, False)
         win.grab_set()
         win.update_idletasks()
-        w, h = 460, 310
+        w, h = 460, 270
         mx = self.root.winfo_x() + (self.root.winfo_width() - w) // 2
         my = self.root.winfo_y() + (self.root.winfo_height() - h) // 2
         win.geometry(f"{w}x{h}+{mx}+{my}")
@@ -5806,18 +5804,6 @@ class LangForgeApp:
         fb_link = tk.Label(win, text=fb_label, font=("Arial", 9, "underline"), fg="#1877f2", cursor="hand2")
         fb_link.pack(padx=20, anchor="w")
         fb_link.bind("<Button-1>", lambda e: webbrowser.open(FB_URL))
-
-        # Ko-fi 贊助連結
-        kofi_label = "☕ 贊助支持 (Ko-fi): ko-fi.com/toyakyo" if is_zh else "☕ Support on Ko-fi: ko-fi.com/toyakyo"
-        kofi_link = tk.Label(win, text=kofi_label, font=("Arial", 9, "underline"), fg="#29abe0", cursor="hand2")
-        kofi_link.pack(padx=20, anchor="w")
-        kofi_link.bind("<Button-1>", lambda e: webbrowser.open(KOFI_URL))
-
-        # Patreon 贊助連結
-        patreon_label = "🎖 贊助支持 (Patreon): patreon.com/cw/LangForge" if is_zh else "🎖 Support on Patreon: patreon.com/cw/LangForge"
-        patreon_link = tk.Label(win, text=patreon_label, font=("Arial", 9, "underline"), fg="#ff424d", cursor="hand2")
-        patreon_link.pack(padx=20, anchor="w")
-        patreon_link.bind("<Button-1>", lambda e: webbrowser.open(PATREON_URL))
 
         btn_row = ttk.Frame(win)
         btn_row.pack(pady=(8, 0))

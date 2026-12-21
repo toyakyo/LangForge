@@ -1,0 +1,95 @@
+name: Build
+
+# PR、推送 master、手動觸發時打包三個平台，產物在 Artifacts；release.yml 也呼叫這裡。
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: win-x64
+            python: "3.14"
+          - os: ubuntu-22.04      # 較舊的 glibc，Ubuntu 22.04 以上皆可執行
+            name: linux-x64
+            python: "3.12"
+          - os: macos-latest      # Apple Silicon (arm64)
+            name: macos-arm64
+            python: "3.12"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install system packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk tk xvfb fonts-noto-cjk scrot
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build (PyInstaller onefile)
+        run: python tools/build.py
+
+      - name: Smoke test - app stays alive for 20s (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process dist/LangForge.exe -PassThru
+          Start-Sleep 20
+          if ($app.HasExited) { throw "LangForge exited early ($($app.ExitCode))" }
+          taskkill /PID $app.Id /T /F
+
+      - name: Smoke test - app stays alive for 20s (Linux, Xvfb)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a bash -c './dist/LangForge & PID=$!; sleep 20; kill -0 $PID && echo "ALIVE" && kill $PID'
+
+      - name: Smoke test - app stays alive for 20s (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ./dist/LangForge & PID=$!; sleep 20; kill -0 $PID && echo "ALIVE" && kill $PID
+
+      # 冒煙測試會在 dist/ 產生設定檔與紀錄，所以只挑指定檔案打包
+      - name: Package
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^ABOUT_VERSION = "V([0-9.]+)".*/\1/p' langforge/core/langforge.py)
+          mkdir -p package out
+          if [ "$RUNNER_OS" = "Windows" ]; then exe=LangForge.exe; else exe=LangForge; fi
+          cp "dist/$exe" LICENSE README.md README_TW.md CHANGELOG.md THIRD-PARTY-LICENSES.md package/
+          cd package
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a "../out/LangForge-$version-${{ matrix.name }}.zip" ./*
+          else
+            chmod +x "$exe"
+            tar -czf "../out/LangForge-$version-${{ matrix.name }}.tar.gz" *
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LangForge-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error

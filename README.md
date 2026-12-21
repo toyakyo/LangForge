@@ -5,9 +5,9 @@
 Capture your game screen · AI translates the text · Result overlays directly on the image  
 Play any foreign-language game. Read everything. No interruptions.
 
-[![Version](https://img.shields.io/badge/Version-V1.5.20-blue?style=flat-square)](https://github.com/toyakyo/LangForge/releases) [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat-square&logo=windows)](https://github.com/toyakyo/LangForge) [![Open Source](https://img.shields.io/badge/Open%20Source-GitHub-333?style=flat-square&logo=github)](https://github.com/toyakyo/LangForge) [![Ko-fi](https://img.shields.io/badge/Support-Ko--fi-ff5f5f?style=flat-square&logo=ko-fi)](https://ko-fi.com/toyakyo) [![Patreon](https://img.shields.io/badge/Support-Patreon-orange?style=flat-square&logo=patreon)](https://www.patreon.com/cw/LangForge)
+[![Version](https://img.shields.io/badge/Version-V1.5.22-blue?style=flat-square)](https://github.com/toyakyo/LangForge/releases) [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat-square&logo=windows)](https://github.com/toyakyo/LangForge) [![Open Source](https://img.shields.io/badge/Open%20Source-GitHub-333?style=flat-square&logo=github)](https://github.com/toyakyo/LangForge)
 
-[📥 Download](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php#download) • [📖 Documentation](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php) • [💬 Community](https://www.facebook.com/groups/2150940378645437) • [☕ Ko-fi](https://ko-fi.com/toyakyo) • [💜 Patreon](https://www.patreon.com/cw/LangForge)
+[📥 Download](https://github.com/toyakyo/LangForge/releases/latest) • [📖 Documentation](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php) • [💬 Community](https://www.facebook.com/groups/2150940378645437)
 
 ---
 
@@ -16,10 +16,6 @@ Play any foreign-language game. Read everything. No interruptions.
 LangForge is an open-source AI-assisted game translation tool for Windows (with experimental Linux and macOS builds). It automatically detects your game window, captures the screen, and translates on-screen foreign text using your choice of AI engine — overlaying the result directly on the screenshot, positioned where the original text was.
 
 Designed for players who want to enjoy Japanese, Korean, or any foreign-language game without switching windows or pausing to look things up.
-
-> ⚠️ LangForge is under active development. Features and UI may change between versions.
-
----
 
 ## 🔥 Two Translation Modes
 
@@ -139,6 +135,8 @@ The application makes **only the API calls required for translation** — to the
 
 **File Integrity Verification**
 
+From V1.5.22 on, downloads and their SHA-256 values are on [GitHub Releases](https://github.com/toyakyo/LangForge/releases). Earlier versions:
+
 | Release | File | SHA256 |
 | --- | --- | --- |
 | V1.5.20 (Windows) | `LangForge.exe` | `F008F30BB7F8A5255E2F4236BFA133832C56E1262F7749886C17EE9528E018D6` |
@@ -151,11 +149,11 @@ The application makes **only the API calls required for translation** — to the
 | V1.1.1 | `LangForge.exe` | `1E9DF0E89E91E9D799E56049E7F5FBA5D08C36E6706F4140F38E38413697FE80` |
 
 ```powershell
-# Verify in PowerShell
-Get-FileHash .\LangForge.exe -Algorithm SHA256
+# Verify in PowerShell (use the name of the file you downloaded)
+Get-FileHash .\LangForge-1.5.22-win-x64.zip -Algorithm SHA256
 ```
 
-> If the hash does not match, do **not** run the file. Re-download from the official page. SHA256 values for the Linux / macOS archives are listed on the download page.
+> If the hash does not match, do **not** run the file. Re-download from the official Releases page.
 
 ---
 
@@ -215,15 +213,9 @@ LangForge_Community/
 
 ---
 
-## 💜 Support the Project
+## 💬 Community
 
-LangForge is built by a solo developer in spare time. If it's helped you enjoy a game you couldn't read before — your support means a lot.
-
-| Platform | Link | Type |
-| --- | --- | --- |
-| ☕ Ko-fi | [ko-fi.com/toyakyo](https://ko-fi.com/toyakyo) | One-time or monthly |
-| 💜 Patreon | [patreon.com/cw/LangForge](https://www.patreon.com/cw/LangForge) | $1–3 / month |
-| 💬 FB Community | [LangForge Official Community](https://www.facebook.com/groups/2150940378645437) | Free to join |
+Questions and bug reports are welcome on [Issues](https://github.com/toyakyo/LangForge/issues) or in the [LangForge Official Community](https://www.facebook.com/groups/2150940378645437).
 
 ---
 
@@ -232,16 +224,14 @@ LangForge is built by a solo developer in spare time. If it's helped you enjoy a
 | | |
 | --- | --- |
 | 🌐 Official Docs | https://goonsoft.tw2.nde.tw/tutorial/tutorial.php |
-| 📥 Download | https://goonsoft.tw2.nde.tw/tutorial/tutorial.php#download |
+| 📥 Download | https://github.com/toyakyo/LangForge/releases/latest |
 | 💬 FB Community | https://www.facebook.com/groups/2150940378645437 |
-| ☕ Ko-fi | https://ko-fi.com/toyakyo |
-| 💜 Patreon | https://www.patreon.com/cw/LangForge |
 
 ---
 
 ## ⚠️ Disclaimer
 
-LangForge is provided as-is during active development and may not be fully stable. Use at your own risk.  
+LangForge is provided as-is, without warranty. Use at your own risk.  
 API usage costs (if any) are the responsibility of the user based on their chosen AI engine provider.  
 Translation results are AI-generated and may not always be accurate.
 

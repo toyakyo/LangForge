@@ -1,0 +1,55 @@
+name: Release
+
+# 推送 v1.2.3 這類標籤（需與 langforge.py 的 ABOUT_VERSION 一致）時，打包三個平台並發布 Release。
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag matches the project version
+        id: version
+        run: |
+          version=$(sed -nE 's/^ABOUT_VERSION = "V([0-9.]+)".*/\1/p' langforge/core/langforge.py)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Create the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          $assets = @(Get-ChildItem out -File | Sort-Object Name | ForEach-Object FullName)
+          if ($assets.Count -ne 3) { throw "Expected 3 assets, found $($assets.Count)" }
+          $previous = "$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')" -replace '^v', ''
+          ./tools/release-notes.ps1 -Version $env:VERSION -Previous $previous -Assets $assets -OutFile notes.md
+          gh release create $env:GITHUB_REF_NAME $assets --verify-tag --latest --title "LangForge $env:VERSION" --notes-file notes.md
