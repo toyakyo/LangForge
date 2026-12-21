@@ -1,9 +1,9 @@
-"""LangForge V1.5.20
+"""LangForge V1.5.21
 AI-powered game screenshot translation tool.
 
 Copyright (c) 2026 Toya Kyo (GoOnSoft)
 GitHub : https://github.com/toyakyo
-License: Copyright © 2026 GoOnSoft. All rights reserved.
+License: GNU General Public License v3.0 (see LICENSE)
 
 需要安裝的第三方套件（一鍵安裝）:
   pip install anthropic google-genai groq mistralai openai pillow
@@ -271,7 +271,7 @@ def _load_third_party_text():
 # ==========================================
 # 關於資訊常數
 # ==========================================
-ABOUT_VERSION = "V1.5.20"
+ABOUT_VERSION = "V1.5.21"
 
 # 「下載預設模型」實際執行的 ollama pull 目標；告知視窗與下載流程都讀這一個值，避免文字與行為不一致
 # 公開版 gemma4:12b-it-qat；OEM 版 qwen2.5vl:7b（OLLAMA 官方 tag 無 dash，寫成 qwen2.5-vl 會 pull 失敗）
@@ -279,7 +279,7 @@ OLLAMA_DEFAULT_MODEL = "qwen2.5vl:7b" if IS_OEM else "gemma4:12b-it-qat"
 DEBUG_COORD = False  # True = 輸出座標診斷 log（開發用，發布前設為 False）
 ABOUT_GITHUB = "https://github.com/toyakyo"
 ABOUT_AUTHOR = "Toya Kyo"
-ABOUT_LICENSE = "Copyright © 2026 GoOnSoft. All rights reserved."
+ABOUT_LICENSE = "GPL-3.0 · Copyright © 2026 GoOnSoft"
 TUTORIAL_URL = "https://goonsoft.tw2.nde.tw/tutorial/tutorial.php"
 # 檢查更新：讀取此 JSON {"version": "V1.5.20", "url": "下載頁"}（僅提醒，不下載）
 UPDATE_URL = "https://goonsoft.tw2.nde.tw/tutorial/version.json"
@@ -3370,15 +3370,15 @@ def _fetch_models_from_api(eng: str, api_key: str) -> list:
 class LangForgeApp:
     def __init__(self, root, splash=None):
         self.root = root
-        self.root.title("LangForge  V1.5.20")
+        self.root.title("LangForge  V1.5.21")
         _days_left = _oem_license_days_left()
         if _days_left is not None:
             if _days_left < 0:
-                self.root.title("LangForge  V1.5.20  －  " + S("status_oem_expired").format(
+                self.root.title("LangForge  V1.5.21  －  " + S("status_oem_expired").format(
                     date=OEM_LICENSE_EXPIRY.replace("-", "/")))
                 log(f"[OEM] 授權評估期已於 {OEM_LICENSE_EXPIRY} 屆期")
             elif _days_left <= OEM_LICENSE_WARN_DAYS:
-                self.root.title("LangForge  V1.5.20  －  " + S("oem_countdown").format(days=_days_left))
+                self.root.title("LangForge  V1.5.21  －  " + S("oem_countdown").format(days=_days_left))
                 log(f"[OEM] 授權評估期剩餘 {_days_left} 天（{OEM_LICENSE_EXPIRY} 屆期）")
             else:
                 log(f"[OEM] 授權評估期剩餘 {_days_left} 天（{OEM_LICENSE_EXPIRY} 屆期）")

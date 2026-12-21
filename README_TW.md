@@ -147,11 +147,11 @@ https://goonsoft.tw2.nde.tw/tutorial/tutorial.php
 
 ## 授權
 
-Copyright © 2026 GoOnSoft. All rights reserved.
+Copyright © 2026 GoOnSoft。本專案以 [GNU General Public License v3.0](LICENSE) 授權釋出。
 
 ### 第三方授權
 
-LangForge 為專有軟體，內含第三方開源元件（MIT、BSD、Apache-2.0、PSF、MPL-2.0 等）。其著作權聲明與授權全文請見 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，程式內亦可從「說明 → 關於 → 第三方授權」開啟。
+LangForge 是以 GPL-3.0 授權的自由軟體，內含第三方開源元件（MIT、BSD、Apache-2.0、PSF、MPL-2.0 等）。其著作權聲明與授權全文請見 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，程式內亦可從「說明 → 關於 → 第三方授權」開啟。
 
 ---
 
@@ -165,5 +165,5 @@ LangForge 由個人獨立開發。如果這個工具讓你玩到了原本看不�
 
 ---
 
-*Copyright © 2026 GoOnSoft. All rights reserved.*  
+*Copyright © 2026 GoOnSoft. Licensed under GPL-3.0.*  
 *Built with ❤️ by Toya Kyo — Solo Developer from Taiwan 🇹🇼*

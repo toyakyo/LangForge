@@ -159,9 +159,9 @@ Get-FileHash .\LangForge.exe -Algorithm SHA256
 
 ---
 
-## 📜 Third-Party Licenses
+## 📜 License & Third-Party Licenses
 
-LangForge is proprietary software and bundles third-party open-source components (MIT, BSD, Apache-2.0, PSF, MPL-2.0 and others). Their copyright notices and license texts are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) and are also available in the app: **Help → About → Third-Party Licenses**.
+LangForge is free software released under the [GNU General Public License v3.0](LICENSE). It bundles third-party open-source components (MIT, BSD, Apache-2.0, PSF, MPL-2.0 and others). Their copyright notices and license texts are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) and are also available in the app: **Help → About → Third-Party Licenses**.
 
 ---
 
@@ -247,5 +247,5 @@ Translation results are AI-generated and may not always be accurate.
 
 ---
 
-*Copyright © 2026 GoOnSoft. All rights reserved.*  
+*Copyright © 2026 GoOnSoft. Licensed under GPL-3.0.*  
 *Built with ❤️ by Toya Kyo — Solo Developer from Taiwan 🇹🇼*

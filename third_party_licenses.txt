@@ -5,7 +5,7 @@ LangForge V1.5.18　產生日期 2026-10-13
 
 說明
 ------------------------------------------------------------
-* LangForge 為專有軟體（Copyright (c) 2026 GoOnSoft，保留所有權利）。本文件列出隨 LangForge 交付之第三方元件及其授權聲明，供授權合規與法務查核。
+* LangForge 以 GNU General Public License v3.0 授權釋出（Copyright (c) 2026 GoOnSoft），全文見專案的 LICENSE。本文件列出隨 LangForge 交付之第三方元件及其授權聲明，供授權合規與法務查核。
 * 清單依據：Windows 版依 PyInstaller 實際打包內容比對（建置環境 Python 3.14.0）；Linux / macOS 版另含以 requirements.txt 乾淨安裝（CI）所產生的相依。兩者合併列出，「適用平台」欄標示來源。
 * 已確認不隨交付版本打包：easyocr、torch、torchvision、opencv-python（cv2）、numpy（V1.5.16 起已移除 OCR 功能）。
 * chardet（LGPL-2.1）：建置環境中存在 chardet 3.0.4，requests 會優先載入它；先前 spec 的 hiddenimports 曾列入並被打包。V1.5.18 起已從 hiddenimports 移除並加入 excludes，requests 改用 charset-normalizer（MIT）。本清單不含 chardet。
