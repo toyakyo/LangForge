@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.23 - 2026-12-23
+- 更新內建模型：Groq、Together AI、Cerebras、Hugging Face、NVIDIA NIM 的已停用模型，Gemini 改用官方代碼，OpenAI（2027-01-14 關閉）、Grok、Mistral Medium 換成替代模型。舊設定檔的預設模型會自動換成替代模型。
+- 模型不存在或已停用時，會記下來並自動換下一個可用模型，不再只顯示「找不到」。
+- 錯誤分類改看 HTTP 狀態碼，不再用字串比對數字。
+- 雲端請求逾時統一為 60 秒（原本有的 10 秒、有的 600 秒）。
+- 背景執行緒不再直接讀取畫面元件。
+- 更新模型清單：Gemini、Claude 讀完全部頁面，Gemini 金鑰改放在標頭，OpenAI 也列出 gpt-4.1、gpt-5、gpt-6 系列。
+- 引擎配額表：顯示引擎全名、滑鼠停留顯示完整模型名稱、付費模型顯示「付費」、已停用模型顯示「已停用」。
+- 歷史翻譯、攻略、錄製沒有資料時顯示「尚無紀錄」。
+- requirements：mistralai 至少 2.0.0、openai 至少 1.66.0。
+
 ## 1.5.22 - 2026-12-21
 - 改以 GitHub Releases 發布 Windows、Linux、macOS 版本。
 - LangForge 改以 GPL-3.0 授權釋出（自 1.5.21 起）。

@@ -1,4 +1,4 @@
-# LangForge V1.5.22 依賴列表
+# LangForge V1.5.23 依賴列表
 # 一鍵安裝：pip install -r requirements.txt
 # （Linux 另需系統套件：sudo apt install python3-tk fonts-noto-cjk scrot）
 
@@ -12,8 +12,8 @@ pillow>=10.0.0
 google-genai>=0.8.0
 anthropic>=0.20.0
 groq>=0.7.0
-mistralai>=0.0.15
-openai>=1.0.0
+mistralai>=2.0.0          # 程式用 from mistralai.client import Mistral，2.0 起才有
+openai>=1.66.0            # Responses API（OpenAI 引擎使用）
 
 # ── 全域快捷鍵（僅 Windows）──
 keyboard>=0.13.5; sys_platform == 'win32'

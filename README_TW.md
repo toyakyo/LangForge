@@ -4,7 +4,7 @@
 
 > 📖 [English README](https://github.com/toyakyo/LangForge/blob/master/README.md)
 
-[![Version](https://img.shields.io/badge/版本-V1.5.22-blue?style=flat-square)](https://github.com/toyakyo/LangForge/releases) [![Platform](https://img.shields.io/badge/平台-Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat-square&logo=windows)](https://github.com/toyakyo/LangForge) [![Open Source](https://img.shields.io/badge/開源-GitHub-333?style=flat-square&logo=github)](https://github.com/toyakyo/LangForge)
+[![Version](https://img.shields.io/badge/版本-V1.5.23-blue?style=flat-square)](https://github.com/toyakyo/LangForge/releases) [![Platform](https://img.shields.io/badge/平台-Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat-square&logo=windows)](https://github.com/toyakyo/LangForge) [![Open Source](https://img.shields.io/badge/開源-GitHub-333?style=flat-square&logo=github)](https://github.com/toyakyo/LangForge)
 
 [📥 下載](https://github.com/toyakyo/LangForge/releases/latest) • [📖 完整教學](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php) • [💬 社群](https://www.facebook.com/groups/2150940378645437)
 
@@ -37,7 +37,7 @@
 3. 建議執行前驗證 SHA256（各檔案的值列在該版 Release 說明）：
 
 ```powershell
-Get-FileHash .\LangForge-1.5.22-win-x64.zip -Algorithm SHA256
+Get-FileHash .\LangForge-1.5.23-win-x64.zip -Algorithm SHA256
 ```
 
 > 若雜湊值不符，請勿執行，並從官方 Releases 頁面重新下載。
@@ -88,17 +88,17 @@ python main.py
 
 | 引擎 | 推薦模型 | 免費額度 | 備註 |
 | --- | --- | --- | --- |
-| Gemini（Google） | gemini-3-flash | ✅ 500 RPD | 新手推薦，無需信用卡 |
-| Gemini（Google） | gemini-2.5-flash | ✅ 20 RPD | 穩定版，視覺理解強 |
-| Groq | qwen/qwen3.6-27b | ✅ 1000 RPD | 多模態，速度快 |
+| Gemini（Google） | gemini-3.6-flash | ✅ 見 AI Studio | 新手推薦，無需信用卡 |
+| Gemini（Google） | gemini-3.1-flash-lite | ✅ 500 RPD | 高配額 |
+| Groq | qwen/qwen3.8-27b | ✅ 見 Groq 後台 | 多模態，速度快（每次最多 3 張圖） |
 | Mistral | mistral-small-latest | ✅ 500 RPD | 視覺支援，高配額 |
-| HuggingFace | Llama-3.2-11B-Vision | ✅ 免費額度 | 開源視覺模型 |
-| Together AI | Llama-Vision-Free | ✅ 永久免費 | 無需付費的視覺模型 |
-| Cerebras | gemma-4-31b | ✅ 免費額度 | 1800+ tok/s 超快推理 |
-| NVIDIA NIM | llama-3.2-11b-vision | ✅ 免費 credits | 企業級推理穩定性 |
-| OpenAI | gpt-4.1-mini | 💳 付費 | 翻譯品質穩定 |
+| HuggingFace | Qwen2.5-VL-7B-Instruct | 💳 需儲值或 PRO | 免費帳號已沒有額度 |
+| Together AI | Qwen3.5-9B | 💳 付費 | Together 已沒有免費的視覺模型 |
+| Cerebras | qwen-3.8-27b | ✅ 免費試用 | 公開端點唯一支援圖片的模型 |
+| NVIDIA NIM | llama-3.2-90b-vision | ✅ 原型開發免費 | 需加入 Developer Program |
+| OpenAI | gpt-6-luna | 💳 付費 | gpt-4.1 / gpt-4o 於 2027-01-14 關閉 |
 | Claude（Anthropic） | claude-sonnet-4-6 | 💳 付費 | 語意理解強 |
-| Grok（xAI） | grok-2-vision-1212 | 💳 付費 | 旗艦多模態模型 |
+| Grok（xAI） | grok-4.7 | 💳 付費 | 旗艦多模態模型 |
 | 🦙 OLLAMA | 任意視覺模型 | ✅ 完全免費 | 離線使用，無需 API Key |
 
 ---
@@ -120,6 +120,7 @@ python main.py
 
 | 版本 | 日期 | 重點 |
 | --- | --- | --- |
+| V1.5.23 | 2026-12-23 | 更新已停用或即將停用的內建模型；模型停用時自動換下一個；雲端請求逾時統一為 60 秒；背景執行緒不再讀畫面元件；配額表顯示引擎全名、付費與已停用；歷史清單沒有資料時顯示提示 |
 | V1.5.22 | 2026-12-21 | 改以 GitHub Releases 發布；移除贊助連結 |
 | V1.5.21 | 2026-12-21 | 改以 GPL-3.0 授權釋出 |
 | V1.5.20 | 2026-12-17 | 設定檔改為安全寫入（先寫暫存檔再替換），讀取失敗時先備份原檔並提示，不再因存檔中斷而遺失 API Key；簡易模式與自動切換引擎改由主執行緒更新畫面，減少偶發卡住 |
