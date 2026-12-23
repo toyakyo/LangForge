@@ -15,6 +15,7 @@ import queue
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import sys, os, ctypes, shutil, io, json, time, re, base64, subprocess
+import socket
 import hashlib
 import warnings
 import logging
@@ -33,6 +34,18 @@ else:
     win32gui = None  # Linux / macOS：無視窗列舉 API，改用「整個螢幕」擷取
 
 SCREEN_HWND = -1  # 非 Windows 的虛擬視窗代號：代表整個主螢幕
+
+# ── 連線優先用 IPv4 ──
+# 有些網路發了 IPv6 位址但封包出不去。Python 會照順序逐一嘗試，每個不通的 IPv6 位址卡約 21 秒
+# （Gemini 有 8 個，每次請求多等將近 3 分鐘）。把 IPv4 排前面；IPv6 仍保留作為備援。
+_getaddrinfo = socket.getaddrinfo
+
+
+def _getaddrinfo_ipv4_first(*args, **kwargs):
+    return sorted(_getaddrinfo(*args, **kwargs), key=lambda info: info[0] != socket.AF_INET)
+
+
+socket.getaddrinfo = _getaddrinfo_ipv4_first
 
 # ==========================================
 # 三層環境自動偵測
@@ -1689,6 +1702,19 @@ def _backup_broken_config():
         log(f"設定檔讀取失敗且無法備份（{e}），本次執行不寫入設定檔以保護原檔")
 
 
+# 能列出但不適合截圖翻譯的模型（生圖、語音、操作電腦等），不放進模型清單
+_NON_TRANSLATION_KEYWORDS = {
+    "gemini": ("image", "transcribe", "tts", "audio", "live", "computer-use", "customtools",
+               "robotics", "embedding"),
+    "openai": ("image", "transcribe", "tts", "audio", "realtime", "computer-use", "search",
+               "moderation", "embedding"),
+}
+
+
+def _is_translation_model(eng: str, model: str) -> bool:
+    return not any(k in model for k in _NON_TRANSLATION_KEYWORDS.get(eng, ()))
+
+
 def _migrate_retired_models(data):
     """舊設定檔裡的已停用模型：預設模型換成替代模型，快取的模型清單拿掉停用名稱。"""
     def_eng = data.get("default_engine", "")
@@ -1697,15 +1723,19 @@ def _migrate_retired_models(data):
     if new_model:
         data["default_model"] = new_model
         log(f"[migrate] 預設模型 {def_eng}/{def_model} 已停用，改為 {new_model}")
+    elif def_model and def_eng in ENGINE_DEFAULT_MODEL and not _is_translation_model(def_eng, def_model):
+        data["default_model"] = ENGINE_DEFAULT_MODEL[def_eng]
+        log(f"[migrate] 預設模型 {def_eng}/{def_model} 不適合翻譯，改為 {data['default_model']}")
     cached = data.get("cached_models")
     if isinstance(cached, dict):
         for eng, models in list(cached.items()):
             retired = RETIRED_MODELS.get(eng, {})
-            if isinstance(models, list) and retired:
-                kept = [m for m in models if m not in retired]
+            if isinstance(models, list):
+                kept = [m for m in models if m not in retired and _is_translation_model(eng, m)]
                 if len(kept) != len(models):
                     cached[eng] = kept
-                    log(f"[migrate] {eng} 快取清單移除已停用模型: {[m for m in models if m in retired]}")
+                    log(f"[migrate] {eng} 快取清單移除已停用或不適合翻譯的模型: "
+                        f"{[m for m in models if m not in kept]}")
 
 
 def _is_retired(eng: str, model: str, config: dict) -> bool:
@@ -2558,9 +2588,21 @@ _IS_NVIDIA_GPU: bool | None = None
 _INFER_BACKEND_CACHE = None   # (device_name, library) —— 每次執行只讀一次
 
 
+def _single_nvidia_gpu():
+    """本機只有一張 NVIDIA 卡時回傳名稱，否則 None（多張時無法得知 OLLAMA 用哪張）。"""
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+                           capture_output=True, text=True, timeout=6, creationflags=_NO_WINDOW)
+        names = [n.strip() for n in r.stdout.splitlines() if n.strip()] if r.returncode == 0 else []
+        return names[0] if len(names) == 1 else None
+    except Exception:
+        return None
+
+
 def _detect_infer_backend():
     """從 OLLAMA server.log 讀取推理後端與顯示卡名稱。
-    回傳 (device_name, library)；讀不到回傳 (None, None)。結果快取。
+    讀不到紀錄（例如 OLLAMA 跑在 WSL）且 OLLAMA 在本機時，改用 nvidia-smi 取得名稱。
+    回傳 (device_name, library)；都取不到回傳 (None, None)。結果快取。
     """
     global _INFER_BACKEND_CACHE
     if _INFER_BACKEND_CACHE is not None:
@@ -2589,6 +2631,11 @@ def _detect_infer_backend():
         log(f"[OLLAMA] 推理後端偵測: library={lib!r} device={dev!r}")
     except Exception as e:
         log(f"[OLLAMA] 推理後端偵測失敗: {e}")
+    if dev is None and lib is None and urllib.parse.urlsplit(OLLAMA_BASE_URL).hostname in ("localhost", "127.0.0.1", "::1"):
+        dev = _single_nvidia_gpu()
+        if dev:
+            lib = "CUDA"
+            log(f"[OLLAMA] 改由 nvidia-smi 取得顯示卡: {dev!r}")
     _INFER_BACKEND_CACHE = (dev, lib)   # 失敗也快取，避免每次翻譯重讀
     return _INFER_BACKEND_CACHE
 
@@ -7243,7 +7290,7 @@ class LangForgeApp:
                 fetched = _fetch_models_from_api(eng, api_key)
                 # 平台清單可能還列著已停用的模型，拿掉
                 retired = RETIRED_MODELS.get(eng, {})
-                fetched = [m for m in fetched if m not in retired]
+                fetched = [m for m in fetched if m not in retired and _is_translation_model(eng, m)]
                 self.root.after(0, lambda f=fetched: _apply_fetched(f))
 
             def _apply_fetched(fetched):
