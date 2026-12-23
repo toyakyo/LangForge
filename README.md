@@ -5,7 +5,7 @@
 Capture your game screen · AI translates the text · Result overlays directly on the image  
 Play any foreign-language game. Read everything. No interruptions.
 
-[![Version](https://img.shields.io/badge/Version-V1.5.22-blue?style=flat-square)](https://github.com/toyakyo/LangForge/releases) [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat-square&logo=windows)](https://github.com/toyakyo/LangForge) [![Open Source](https://img.shields.io/badge/Open%20Source-GitHub-333?style=flat-square&logo=github)](https://github.com/toyakyo/LangForge)
+[![Version](https://img.shields.io/badge/Version-V1.5.23-blue?style=flat-square)](https://github.com/toyakyo/LangForge/releases) [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat-square&logo=windows)](https://github.com/toyakyo/LangForge) [![Open Source](https://img.shields.io/badge/Open%20Source-GitHub-333?style=flat-square&logo=github)](https://github.com/toyakyo/LangForge)
 
 [📥 Download](https://github.com/toyakyo/LangForge/releases/latest) • [📖 Documentation](https://goonsoft.tw2.nde.tw/tutorial/tutorial.php) • [💬 Community](https://www.facebook.com/groups/2150940378645437)
 
@@ -103,17 +103,17 @@ python main.py
 
 | Engine | Recommended Model | Free Daily Quota | Notes |
 | --- | --- | --- | --- |
-| **Gemini** | gemini-3-flash | 500 RPD | New-gen Flash, recommended |
-| **Gemini** | gemini-2.5-flash | 20 RPD | Stable, strong vision |
-| **Groq** | qwen/qwen3.6-27b | 1,000 RPD | Multimodal, fast |
+| **Gemini** | gemini-3.6-flash | See AI Studio | Stable, recommended |
+| **Gemini** | gemini-3.1-flash-lite | 500 RPD | High quota |
+| **Groq** | qwen/qwen3.8-27b | See Groq console | Multimodal, fast (up to 3 images per request) |
 | **Mistral** | mistral-small-latest | 500 RPD | Vision support |
-| **HuggingFace** | Llama-3.2-11B-Vision | Free tier | Open-source vision models |
-| **Together AI** | Llama-Vision-Free | Unlimited (free) | Permanently free vision model |
-| **Cerebras** | gemma-4-31b | ~2,100 RPD | 1,800+ tok/s, ultra fast |
-| **NVIDIA NIM** | llama-3.2-11b-vision | Free credits | Enterprise-grade inference |
-| **OpenAI** | gpt-4.1-mini / gpt-4.1 / gpt-4o | Paid | Most stable quality |
+| **HuggingFace** | Qwen2.5-VL-7B-Instruct | Needs credits or PRO | Free accounts no longer include credits |
+| **Together AI** | Qwen3.5-9B | Paid | No free vision models left on Together |
+| **Cerebras** | qwen-3.8-27b | Free trial | Only public model that accepts images |
+| **NVIDIA NIM** | llama-3.2-90b-vision | Free for prototyping | Developer Program |
+| **OpenAI** | gpt-6-luna | Paid | gpt-4.1 / gpt-4o shut down on 2027-01-14 |
 | **Claude** | Haiku / Sonnet / Opus | Paid | Strong semantic understanding |
-| **Grok** | grok-2-vision-1212 / grok-4 | Paid | xAI flagship multimodal |
+| **Grok** | grok-4.7 | Paid | xAI flagship multimodal |
 | **🦙 OLLAMA** | Any vision model | Unlimited (local) | Fully offline, no API key |
 
 > ⚠️ Free quota numbers are subject to change. Check each provider's official announcements for the latest limits.
@@ -150,7 +150,7 @@ From V1.5.22 on, downloads and their SHA-256 values are on [GitHub Releases](htt
 
 ```powershell
 # Verify in PowerShell (use the name of the file you downloaded)
-Get-FileHash .\LangForge-1.5.22-win-x64.zip -Algorithm SHA256
+Get-FileHash .\LangForge-1.5.23-win-x64.zip -Algorithm SHA256
 ```
 
 > If the hash does not match, do **not** run the file. Re-download from the official Releases page.

@@ -1,5 +1,5 @@
 """
-LangForge V1.5.22
+LangForge V1.5.23
 應用程式入口點
 """
 

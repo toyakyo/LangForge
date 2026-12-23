@@ -1,4 +1,4 @@
-"""LangForge V1.5.22
+"""LangForge V1.5.23
 AI-powered game screenshot translation tool.
 
 Copyright (c) 2026 Toya Kyo (GoOnSoft)
@@ -271,7 +271,7 @@ def _load_third_party_text():
 # ==========================================
 # 關於資訊常數
 # ==========================================
-ABOUT_VERSION = "V1.5.22"
+ABOUT_VERSION = "V1.5.23"
 
 # 「下載預設模型」實際執行的 ollama pull 目標；告知視窗與下載流程都讀這一個值，避免文字與行為不一致
 # 公開版 gemma4:12b-it-qat；OEM 版 qwen2.5vl:7b（OLLAMA 官方 tag 無 dash，寫成 qwen2.5-vl 會 pull 失敗）
@@ -366,6 +366,12 @@ UI_STRINGS = {
         "status_bad_request": "請求格式錯誤，該模型可能不支援圖片",
         "status_not_found": "找不到此模型或端點，請確認模型名稱是否正確",
         "status_not_found_nvcf": "此模型使用舊版端點格式，程式不相容，請從清單中移除",
+        "status_model_gone": "{engine} / {model} 不存在或已停用，也沒有其他可用模型，請換模型或按「更新模型」",
+        "status_model_gone_short": "{engine} / {model} 不存在或已停用，請換模型或按「更新模型」",
+        "quota_paid": "付費",
+        "quota_retired": "已停用",
+        "quota_paid_hint": "付費模型，依用量計費",
+        "history_empty": "尚無紀錄",
         "status_unsupported": "此模型不支援圖片輸入功能",
         "status_api_unknown": "API 呼叫失敗，請稍後再試",
         "status_model_format_fail": "此模型回應格式不符，無法解析翻譯結果。建議更換模型或重試。",
@@ -774,6 +780,12 @@ UI_STRINGS = {
         "status_bad_request": "Bad request format, model may not support images",
         "status_not_found": "Model or endpoint not found. Check the model name.",
         "status_not_found_nvcf": "This model uses a legacy endpoint format not supported by this app. Remove it from the list.",
+        "status_model_gone": "{engine} / {model} does not exist or was retired, and no other model is available. Pick another model or press Refresh Models.",
+        "status_model_gone_short": "{engine} / {model} does not exist or was retired. Pick another model or press Refresh Models.",
+        "quota_paid": "Paid",
+        "quota_retired": "Retired",
+        "quota_paid_hint": "Paid model, billed by usage",
+        "history_empty": "No records yet",
         "status_unsupported": "This model does not support image input.",
         "status_api_unknown": "API call failed. Please try again later.",
         "status_model_format_fail": "Model response format invalid, cannot parse. Try a different model or retry.",
@@ -1451,53 +1463,33 @@ TARGET_LANGUAGES = [
 ]
 
 # ══════════════════════════════════════════
-# 每個模型的每日限額（RPD）— 依各平台後台實際數據（2026/04）
+# 每個模型的每日限額（RPD）— 免費額度依各平台後台實際數據（2026/04）
+# 付費引擎（PAID_ENGINES）不設每日上限，表格顯示「付費」
+# 未列在這裡的模型視為額度未知（-1），實際呼叫才知道
 # ══════════════════════════════════════════
 MODEL_DAILY_LIMITS = {
     # ── Gemini ──
-    "gemini-3-flash":           500,   # 新一代 Flash，免費配額縮減版
+    "gemini-3-flash-preview":   500,   # 新一代 Flash（Preview），免費配額縮減版
     "gemini-3.1-flash-lite":    500,   # 最便宜新一代，免費配額縮減版
-    "gemini-2.5-flash":          20,   # RPM=5，免費 20 RPD
-    "gemini-2.5-flash-lite":    500,   # GA，高配額 500 RPD
-    "gemini-3.1-pro":             0,   # 付費，無免費配額
-    # ── Groq 免費版 ──
-    "meta-llama/llama-4-scout-17b-16e-instruct": 1000,   # RPM=30
-    "qwen/qwen3.6-27b": 1000,                            # RPM=30，免費 tier 標準配額
-    "gemma-4-31b": 2100,                                 # Cerebras 免費 1M tokens/天，~475 tokens/次估算
-    "openai/gpt-oss-120b": 500,             # Maverick 替代，RPM=30
+    "gemini-2.5-flash":          20,   # RPM=5，免費 20 RPD（官方 2026/10 起只開放給用過的帳號）
+    "gemini-2.5-flash-lite":    500,   # GA，高配額 500 RPD（同上）
+    "gemini-3.1-pro-preview":     0,   # 付費，無免費配額
     # ── Mistral ──
     "mistral-small-latest": 500,            # 視覺支援，RPM=30
-    "mistral-medium-latest": 500,           # 旗艦視覺（最新穩定），RPM=20
-    # ── OpenAI（付費） ──
-    "gpt-4.1-mini": 500,
-    "gpt-4.1": 500,
-    "gpt-4o": 500,
-    # ── Claude（付費） ──
-    "claude-sonnet-4-6": 500,
-    "claude-haiku-4-5-20251001": 500,
-    "claude-opus-4-6": 500,
-    # ── Grok / xAI（付費） ──
-    "grok-2-vision-1212": 500,
-    "grok-4": 500,
 }
 
 # 各模型 RPM（用於冷卻計算；未列的使用預設）
 MODEL_RPM = {
-    "gemini-3-flash":        15,
+    "gemini-3-flash-preview": 15,
     "gemini-3.1-flash-lite": 30,
     "gemini-2.5-flash":       5,
     "gemini-2.5-flash-lite": 10,   # 免費 tier 上限
-    "gemini-3.1-pro":        10,
-    "meta-llama/llama-4-scout-17b-16e-instruct": 30,
-    "qwen/qwen3.6-27b": 30,
-    "openai/gpt-oss-120b": 30,
+    "gemini-3.1-pro-preview": 10,
     "mistral-small-latest": 30,
-    "mistral-medium-latest": 20,
-    "gpt-4.1-mini": 60,
-    "gpt-4.1": 30,
-    "gpt-4o": 30,
-    "gemma-4-31b": 30,
 }
+
+# 付費引擎：沒有免費每日額度，不做每日上限計算（自動切換時視為可用）
+PAID_ENGINES = {"openai", "claude", "grok"}
 
 # ══════════════════════════════════════════
 # 引擎定義（順序：Gemini → Groq → Mistral → OpenAI → Claude → Grok）
@@ -1517,67 +1509,102 @@ ENGINE_DISPLAY = {
     "nvidia": "NVIDIA NIM",
 }
 
+# 內建模型清單（2026-12-23 依各平台官方文件更新，全部需支援圖片輸入）
 ENGINE_MODELS = {
     "gemini": [
-        "gemini-3-flash",                  # 推薦：新一代 Flash，效能優於 2.5
-        "gemini-3.1-flash-lite",           # 高配額免費，適合大量請求
-        "gemini-2.5-flash",                # 穩定版，免費 20 RPD
-        "gemini-2.5-flash-lite",           # GA，高配額 500 RPD
-        "gemini-3.1-pro",                  # 付費旗艦
+        "gemini-3.6-flash",                # 推薦：Stable，支援圖片
+        "gemini-3.1-flash-lite",           # Stable，高配額，官方預定 2027-05-07 關閉
+        "gemini-3-flash-preview",          # Preview
+        "gemini-2.5-flash",                # 只開放給以前用過的帳號
+        "gemini-2.5-flash-lite",           # 同上
+        "gemini-3.1-pro-preview",          # 付費旗艦（Preview）
     ],
     "groq": [
-        "meta-llama/llama-4-scout-17b-16e-instruct",  # 棄用中（2026-06-17），視覺
-        "qwen/qwen3.6-27b",                            # 推薦替代：多模態，支援圖片
+        "qwen/qwen3.8-27b",   # 取代已關閉的 llama-4-scout 與 qwen3.6-27b；每次最多 3 張圖
     ],
     "mistral": [
-        "mistral-small-latest",   # 視覺支援，高配額
-        "mistral-medium-latest",  # 旗艦視覺（指向最新穩定版）
+        "mistral-small-latest",   # 指向 Mistral Small 4，支援圖片
+        "mistral-large-4-0",      # 取代已棄用的 mistral-medium-latest（2027-04-30 退役）
     ],
     "openai": [
-        "gpt-4.1-mini",  # 低成本視覺，推薦
-        "gpt-4.1",       # 高效能視覺
-        "gpt-4o",        # 多模態旗艦
+        "gpt-6-luna",    # 取代 gpt-4.1-mini / gpt-4.1 / gpt-4o（2027-01-14 關閉）
     ],
     "claude": [
-        "claude-sonnet-4-6",          # 最新 Sonnet
+        "claude-sonnet-4-6",          # Sonnet
         "claude-haiku-4-5-20251001",  # 快速低成本
         "claude-opus-4-6",            # 旗艦
     ],
     "grok": [
-        "grok-2-vision-1212",  # 穩定視覺模型
-        "grok-4",              # 旗艦多模態（2025/07）
+        "grok-4.7",   # 官方圖片理解範例使用的模型；取代 grok-2-vision-1212 與已退役的 grok-4
     ],
     "hf": [
-        "meta-llama/Llama-3.2-11B-Vision-Instruct",   # Llama 3.2 視覺，Router 確認支援
-        "Qwen/Qwen2.5-VL-7B-Instruct",                # Qwen 視覺 7B
-        "mistralai/Pixtral-12B-2409",                  # Pixtral 視覺
+        "Qwen/Qwen2.5-VL-7B-Instruct",   # 目前仍有供應商；HF 免費帳號已無額度，需儲值或 PRO
     ],
     "together": [
-        "meta-llama/Llama-Vision-Free",                  # 完全免費視覺模型
-        "meta-llama/Llama-3.2-11B-Vision-Instruct",      # Llama 3.2 11B 視覺（免費）
-        "meta-llama/Llama-3.2-90B-Vision-Instruct",      # Llama 3.2 90B 視覺（免費）
-        "meta-llama/Llama-4-Scout-17B-16E-Instruct",     # Llama 4 Scout 視覺（免費）
+        "Qwen/Qwen3.5-9B",                       # 視覺模型（付費，Together 已無免費視覺模型）
+        "nvidia/NVIDIA-Nemotron-3.5-Super-VL",   # 視覺模型
+        "moonshotai/Kimi-K3",                    # 視覺模型
     ],
     "cerebras": [
-        "gemma-4-31b",   # Gemma 4 31B 多模態視覺，1800+ tok/s，免費（Preview）
+        "qwen-3.8-27b",   # 公開端點唯一支援圖片的模型（免費試用每次最多 2 張）
     ],
     "nvidia": [
-        "meta/llama-3.2-11b-vision-instruct",  # 確認可用，NVIDIA NIM 文件收錄
-        "meta/llama-3.2-90b-vision-instruct",   # 較大版本，免費額度可用
+        "meta/llama-3.2-90b-vision-instruct",   # 免費端點可用；11B 免費端點已棄用
     ],
 }
 
 ENGINE_DEFAULT_MODEL = {
-    "gemini": "gemini-3-flash",
-    "groq": "meta-llama/llama-4-scout-17b-16e-instruct",
+    "gemini": "gemini-3.6-flash",
+    "groq": "qwen/qwen3.8-27b",
     "mistral": "mistral-small-latest",
-    "openai": "gpt-4.1-mini",
+    "openai": "gpt-6-luna",
     "claude": "claude-sonnet-4-6",
-    "grok": "grok-2-vision-1212",
-    "hf": "meta-llama/Llama-3.2-11B-Vision-Instruct",
-    "together": "meta-llama/Llama-Vision-Free",
-    "cerebras": "gemma-4-31b",
-    "nvidia": "meta/llama-3.2-11b-vision-instruct",
+    "grok": "grok-4.7",
+    "hf": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "together": "Qwen/Qwen3.5-9B",
+    "cerebras": "qwen-3.8-27b",
+    "nvidia": "meta/llama-3.2-90b-vision-instruct",
+}
+
+# 已停用（或即將停用）的模型 → 替代模型；依引擎分開，因為不同平台可能用同一個模型名稱。
+# 讀設定檔時會把預設模型換成替代模型，並從快取的模型清單拿掉這些名稱。
+RETIRED_MODELS = {
+    "gemini": {
+        "gemini-3-flash": "gemini-3.6-flash",            # 官方沒有這個代碼
+        "gemini-3.1-pro": "gemini-3.1-pro-preview",      # 官方代碼有 -preview
+    },
+    "groq": {
+        "meta-llama/llama-4-scout-17b-16e-instruct": "qwen/qwen3.8-27b",  # 2026-07-17 關閉
+        "qwen/qwen3.6-27b": "qwen/qwen3.8-27b",                           # 2026-09-14 關閉
+    },
+    "mistral": {
+        "mistral-medium-latest": "mistral-large-4-0",    # 2026-10-31 棄用，2027-04-30 退役
+    },
+    "openai": {
+        "gpt-4.1-mini": "gpt-6-luna",                    # 2027-01-14 關閉
+        "gpt-4.1": "gpt-6-luna",
+        "gpt-4o": "gpt-6-luna",
+    },
+    "grok": {
+        "grok-2-vision-1212": "grok-4.7",
+        "grok-4": "grok-4.7",                            # 2026-05-15 退役
+    },
+    "hf": {
+        "meta-llama/Llama-3.2-11B-Vision-Instruct": "Qwen/Qwen2.5-VL-7B-Instruct",  # 已無供應商
+        "mistralai/Pixtral-12B-2409": "Qwen/Qwen2.5-VL-7B-Instruct",
+    },
+    "together": {
+        "meta-llama/Llama-Vision-Free": "Qwen/Qwen3.5-9B",               # 2025-08-28 移除
+        "meta-llama/Llama-3.2-11B-Vision-Instruct": "Qwen/Qwen3.5-9B",
+        "meta-llama/Llama-3.2-90B-Vision-Instruct": "Qwen/Qwen3.5-9B",
+        "meta-llama/Llama-4-Scout-17B-16E-Instruct": "Qwen/Qwen3.5-9B",  # 2026-02-06 移除
+    },
+    "cerebras": {
+        "gemma-4-31b": "qwen-3.8-27b",                   # 2026-09-03 起只剩 Dedicated
+    },
+    "nvidia": {
+        "meta/llama-3.2-11b-vision-instruct": "meta/llama-3.2-90b-vision-instruct",
+    },
 }
 
 ALL_MODELS = []
@@ -1662,6 +1689,30 @@ def _backup_broken_config():
         log(f"設定檔讀取失敗且無法備份（{e}），本次執行不寫入設定檔以保護原檔")
 
 
+def _migrate_retired_models(data):
+    """舊設定檔裡的已停用模型：預設模型換成替代模型，快取的模型清單拿掉停用名稱。"""
+    def_eng = data.get("default_engine", "")
+    def_model = data.get("default_model", "")
+    new_model = RETIRED_MODELS.get(def_eng, {}).get(def_model)
+    if new_model:
+        data["default_model"] = new_model
+        log(f"[migrate] 預設模型 {def_eng}/{def_model} 已停用，改為 {new_model}")
+    cached = data.get("cached_models")
+    if isinstance(cached, dict):
+        for eng, models in list(cached.items()):
+            retired = RETIRED_MODELS.get(eng, {})
+            if isinstance(models, list) and retired:
+                kept = [m for m in models if m not in retired]
+                if len(kept) != len(models):
+                    cached[eng] = kept
+                    log(f"[migrate] {eng} 快取清單移除已停用模型: {[m for m in models if m in retired]}")
+
+
+def _is_retired(eng: str, model: str, config: dict) -> bool:
+    """模型是否已停用：內建停用表，或執行時學到的停用紀錄。"""
+    return model in RETIRED_MODELS.get(eng, {}) or f"{eng}|{model}" in config.get("retired_models", [])
+
+
 def load_config():
     today = _get_pacific_date()
     default = {eng: "" for eng in ENGINE_ORDER}
@@ -1719,6 +1770,8 @@ def load_config():
         data.setdefault("free_display_y", None)
         data.setdefault("free_guide_x", None)
         data.setdefault("free_guide_y", None)
+        data.setdefault("retired_models", [])   # 執行時遇到「模型不存在／已停用」記下來，格式 "引擎|模型"
+        _migrate_retired_models(data)
         # 還原學習到的 limit=0 模型
         for _m in data.get("learned_zero_quota", []):
             MODEL_DAILY_LIMITS[_m] = 0
@@ -2060,6 +2113,10 @@ def _parse_json_response(text):
     raise ValueError(f"JSON_PARSE_FAIL|json.JSONDecodeError|{text}")
 
 
+# 雲端引擎單次請求逾時（秒）。原本各引擎不一致：部分 10 秒（看圖模型容易逾時）、
+# 部分沒設（SDK 預設讀取等 600 秒，佇列會卡住）
+CLOUD_TIMEOUT = 60
+
 # ==========================================
 # 雲端引擎 SDK Client 快取（避免每次呼叫重新建立）
 # ==========================================
@@ -2073,7 +2130,7 @@ def _get_client(engine: str, api_key: str):
 
     if engine == "gemini":
         from google import genai
-        client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+        client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta", "timeout": CLOUD_TIMEOUT * 1000})
     elif engine == "groq":
         from groq import Groq
         client = Groq(api_key=api_key)
@@ -2146,7 +2203,7 @@ def call_groq(api_key, model, image_pil, prompt):
         model=model,
         messages=messages,
         max_completion_tokens=4096,
-        timeout=10,
+        timeout=CLOUD_TIMEOUT,
     )
     raw_content = chat_completion.choices[0].message.content
     log(f"[Groq] 原始回應前500字: {raw_content[:500]!r}")
@@ -2170,6 +2227,7 @@ def call_mistral(api_key, model, image_pil, prompt):
             }
         ],
         max_tokens=2048,
+        timeout_ms=CLOUD_TIMEOUT * 1000,
     )
     return _parse_json_response(chat_response.choices[0].message.content)
 
@@ -2190,6 +2248,7 @@ def call_openai(api_key, model, image_pil, prompt):
                 ],
             }
         ],
+        timeout=CLOUD_TIMEOUT,
     )
     return _parse_json_response(response.output_text)
 
@@ -2202,6 +2261,7 @@ def call_claude(api_key, model, image_pil, prompt):
     message = client.messages.create(
         model=model,
         max_tokens=2048,
+        timeout=CLOUD_TIMEOUT,
         messages=[
             {
                 "role": "user",
@@ -2232,6 +2292,7 @@ def call_grok(api_key, model, image_pil, prompt):
             }
         ],
         max_tokens=2048,
+        timeout=CLOUD_TIMEOUT,
     )
     return _parse_json_response(response.choices[0].message.content)
 
@@ -2254,7 +2315,7 @@ def call_hf(api_key, model, image_pil, prompt):
             }
         ],
         max_tokens=2048,
-        timeout=10,
+        timeout=CLOUD_TIMEOUT,
     )
     return _parse_json_response(response.choices[0].message.content)
 
@@ -2277,7 +2338,7 @@ def call_together(api_key, model, image_pil, prompt):
             }
         ],
         max_tokens=2048,
-        timeout=10,
+        timeout=CLOUD_TIMEOUT,
     )
     return _parse_json_response(response.choices[0].message.content)
 
@@ -2300,7 +2361,7 @@ def call_cerebras(api_key, model, image_pil, prompt):
             }
         ],
         max_tokens=2048,
-        timeout=10,
+        timeout=CLOUD_TIMEOUT,
     )
     return _parse_json_response(response.choices[0].message.content)
 
@@ -2324,7 +2385,7 @@ def call_nvidia(api_key, model, image_pil, prompt):
             }
         ],
         max_tokens=2048,
-        timeout=60,
+        timeout=CLOUD_TIMEOUT,
     )
     return _parse_json_response(response.choices[0].message.content)
 
@@ -2341,6 +2402,61 @@ ENGINE_CALLERS = {
     "cerebras": call_cerebras,
     "nvidia": call_nvidia,
 }
+
+
+# 「模型不存在、已停用」的錯誤訊息（小寫比對）
+# 泛用字眼要緊接在 model 之後才算，避免把「某參數已不支援此模型」誤判成模型停用
+_MODEL_GONE_RE = re.compile(
+    r"model_not_found|model not found|model_deprecated|decommissioned|unknown model|invalid model|"
+    r"\bmodel\b[^.,;]{0,80}?(?:does not exist|no longer supported|no longer available|"
+    r"(?:is|has been) deprecated|(?:was|has been) retired)")
+
+
+def _api_error_status(e):
+    """從各家 SDK 的例外取出 HTTP 狀態碼；取不到回傳 None。"""
+    for obj in (e, getattr(e, "response", None), getattr(e, "raw_response", None)):
+        if obj is None:
+            continue
+        for attr in ("status_code", "code", "status"):
+            v = getattr(obj, attr, None)
+            if isinstance(v, int) and 100 <= v <= 599:
+                return v
+    # 文字格式：OpenAI 系「Error code: 404」、Gemini「404 NOT_FOUND」、Ollama「HTTP 404」
+    m = re.search(r"(?:error code|status(?: code)?|http)\s*[:=]?\s*(\d{3})\b", str(e), re.IGNORECASE)
+    if not m:
+        m = re.match(r"\s*(\d{3})\s+[A-Z_]{4,}", str(e))
+    return int(m.group(1)) if m else None
+
+
+def _classify_api_error(e) -> str:
+    """把雲端 API 例外分類。優先用狀態碼，避免把訊息裡的「1500 tokens」之類誤判成 500。
+    回傳：pkg_missing / quota_zero / rate_limit / model_gone / unavailable / auth /
+          unsupported / bad_request / server / network / unknown"""
+    if isinstance(e, (ModuleNotFoundError, ImportError)):
+        return "pkg_missing"
+    msg = str(e)
+    low = msg.lower()
+    status = _api_error_status(e)
+    if status == 429 or "RESOURCE_EXHAUSTED" in msg or "rate_limit" in low:
+        return "quota_zero" if "limit: 0" in msg else "rate_limit"
+    if status in (404, 410) or "nvcf" in low or "function '" in low:
+        return "model_gone"
+    if _MODEL_GONE_RE.search(low):
+        return "model_gone"
+    if status in (401, 403) or "UNAUTHENTICATED" in msg or "PERMISSION_DENIED" in msg:
+        return "auth"
+    if status == 503 or "UNAVAILABLE" in msg or "high demand" in low:
+        return "unavailable"
+    if status == 422:
+        return "unsupported"
+    if status == 400 or "INVALID_ARGUMENT" in msg:
+        return "bad_request"
+    if status is not None and status >= 500:
+        return "server"
+    if isinstance(e, (TimeoutError, ConnectionError, OSError)) or any(
+            k in low for k in ("timed out", "timeout", "connection error", "connecterror", "failed to establish")):
+        return "network"
+    return "unknown"
 
 
 # ==========================================
@@ -3188,10 +3304,20 @@ def _calc_font_size(item_count: int) -> int:
 def _fetch_models_from_api(eng: str, api_key: str) -> list:
     try:
         if eng == "gemini":
-            url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
-            req = urllib.request.Request(url)
-            with urllib.request.urlopen(req, timeout=10) as r:
-                data = json.loads(r.read().decode())
+            # 金鑰放標頭（不放網址，避免出現在錯誤訊息或紀錄）；清單會分頁，要逐頁讀完
+            models_all, page_token = [], ""
+            for _ in range(20):
+                url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+                if page_token:
+                    url += "&pageToken=" + urllib.parse.quote(page_token)
+                req = urllib.request.Request(url, headers={"x-goog-api-key": api_key})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    page = json.loads(r.read().decode())
+                models_all.extend(page.get("models", []))
+                page_token = page.get("nextPageToken", "")
+                if not page_token:
+                    break
+            data = {"models": models_all}
             # 排除非視覺模型：embedding、tts、imagen、veo、music、aqa、text-bison 等純文字
             skip = {"embedding", "tts", "imagen", "veo", "music", "aqa", "text-", "chat-"}
             result = []
@@ -3219,8 +3345,9 @@ def _fetch_models_from_api(eng: str, api_key: str) -> list:
             with urllib.request.urlopen(req, timeout=10) as r:
                 data = json.loads(r.read().decode())
             # VLM 名稱關鍵字：gpt-4o 系列、gpt-4-turbo（含 vision）、o1/o3/o4 旗艦推理模型
-            vlm_include = {"gpt-4o", "gpt-4-turbo", "gpt-4-vision", "o1", "o3", "o4"}
-            exclude = {"instruct", "embedding", "tts", "whisper", "dall-e", "audio", "realtime"}
+            vlm_include = {"gpt-4o", "gpt-4-turbo", "gpt-4-vision", "gpt-4.1", "gpt-5", "gpt-6", "o1", "o3", "o4"}
+            exclude = {"instruct", "embedding", "tts", "whisper", "dall-e", "audio", "realtime",
+                       "image", "transcribe", "search", "moderation"}
             result = []
             for m in data.get("data", []):
                 mid = m.get("id", "")
@@ -3272,7 +3399,7 @@ def _fetch_models_from_api(eng: str, api_key: str) -> list:
 
         elif eng == "claude":
             req = urllib.request.Request(
-                "https://api.anthropic.com/v1/models",
+                "https://api.anthropic.com/v1/models?limit=1000",   # 預設只回 20 筆
                 headers={
                     "x-api-key": api_key,
                     "anthropic-version": "2023-06-01",
@@ -3370,15 +3497,15 @@ def _fetch_models_from_api(eng: str, api_key: str) -> list:
 class LangForgeApp:
     def __init__(self, root, splash=None):
         self.root = root
-        self.root.title("LangForge  V1.5.22")
+        self.root.title("LangForge  V1.5.23")
         _days_left = _oem_license_days_left()
         if _days_left is not None:
             if _days_left < 0:
-                self.root.title("LangForge  V1.5.22  －  " + S("status_oem_expired").format(
+                self.root.title("LangForge  V1.5.23  －  " + S("status_oem_expired").format(
                     date=OEM_LICENSE_EXPIRY.replace("-", "/")))
                 log(f"[OEM] 授權評估期已於 {OEM_LICENSE_EXPIRY} 屆期")
             elif _days_left <= OEM_LICENSE_WARN_DAYS:
-                self.root.title("LangForge  V1.5.22  －  " + S("oem_countdown").format(days=_days_left))
+                self.root.title("LangForge  V1.5.23  －  " + S("oem_countdown").format(days=_days_left))
                 log(f"[OEM] 授權評估期剩餘 {_days_left} 天（{OEM_LICENSE_EXPIRY} 屆期）")
             else:
                 log(f"[OEM] 授權評估期剩餘 {_days_left} 天（{OEM_LICENSE_EXPIRY} 屆期）")
@@ -3851,6 +3978,9 @@ class LangForgeApp:
             _saved_eng = "gemini"
         self.engine_var = tk.StringVar(value=_saved_eng)
         self._engine_display_var = tk.StringVar(value=ENGINE_DISPLAY.get(_saved_eng, _saved_eng))
+        # 程式改引擎（自動切換）時，下拉選單也要跟著顯示新引擎
+        self.engine_var.trace_add(
+            "write", lambda *_: self._engine_display_var.set(ENGINE_DISPLAY.get(self.engine_var.get(), self.engine_var.get())))
         engine_row = ttk.Frame(self.cloud_frame)
         engine_row.pack(fill="x", padx=6, pady=(6, 2))
         self.engine_combo = ttk.Combobox(
@@ -4250,7 +4380,7 @@ class LangForgeApp:
         self.quota_table.heading("limit", text=S("th_limit"), anchor="e")
         self.quota_table.heading("rpm", text="RPM", anchor="e")
         self.quota_table.heading("min_resp", text=S("th_min_resp"), anchor="e")
-        self.quota_table.column("engine", width=62, stretch=False, anchor="w")
+        self.quota_table.column("engine", width=96, stretch=False, anchor="w")   # 顯示名稱（如 Together AI）要放得下
         self.quota_table.column("model", width=210, stretch=True, anchor="w")
         self.quota_table.column("used", width=44, stretch=False, anchor="e")
         self.quota_table.column("limit", width=56, stretch=False, anchor="e")
@@ -4262,6 +4392,11 @@ class LangForgeApp:
         self.quota_table.tag_configure("current", background="#d0eaff", font=("Arial", 9, "bold"))
         self.quota_table.tag_configure("no_quota", foreground="#cc0000")
         self.quota_table.tag_configure("unknown_quota", foreground="#cc7700")
+        self.quota_table.tag_configure("retired", foreground="#999999")
+        # 模型名稱太長會被截斷：滑鼠停在列上顯示完整名稱
+        self._quota_tip = None
+        self.quota_table.bind("<Motion>", self._on_quota_table_motion)
+        self.quota_table.bind("<Leave>", lambda e: self._hide_quota_tip())
         self.quota_table.tag_configure("sep", background="#e0e0e0")
         quota_sb = ttk.Scrollbar(quota_scroll_frame, orient="vertical", command=self.quota_table.yview)
         self.quota_table.configure(yscrollcommand=quota_sb.set)
@@ -4775,6 +4910,34 @@ class LangForgeApp:
             data[model] = secs
             save_config(self.config)
 
+    def _on_quota_table_motion(self, event):
+        """配額表：滑鼠停在某列時，用提示框顯示完整引擎與模型名稱。"""
+        row = self.quota_table.identify_row(event.y)
+        if not row or row.startswith("sep_") or "|" not in row:
+            self._hide_quota_tip()
+            return
+        if self._quota_tip is not None and getattr(self._quota_tip, "_row", None) == row:
+            self._quota_tip.wm_geometry(f"+{event.x_root + 16}+{event.y_root + 12}")
+            return
+        self._hide_quota_tip()
+        eng, model = row.split("|", 1)
+        tw = tk.Toplevel(self.quota_table)
+        tw.wm_overrideredirect(True)
+        tw.wm_attributes("-topmost", True)
+        tw.wm_geometry(f"+{event.x_root + 16}+{event.y_root + 12}")
+        tk.Label(tw, text=f"{ENGINE_DISPLAY.get(eng, eng)} / {model}", justify="left",
+                 background="#ffffcc", relief="solid", borderwidth=1, font=("Arial", 8)).pack()
+        tw._row = row
+        self._quota_tip = tw
+
+    def _hide_quota_tip(self):
+        if getattr(self, "_quota_tip", None) is not None:
+            try:
+                self._quota_tip.destroy()
+            except Exception:
+                pass
+            self._quota_tip = None
+
     def _refresh_quota_table(self):
         global CURRENT_LANG
         CURRENT_LANG = self.config.get("ui_lang", "zh")
@@ -4808,11 +4971,18 @@ class LangForgeApp:
                 if iid in seen_iids:
                     continue
                 seen_iids.add(iid)
-                used = used_today.get(m, 0)
-                limit = MODEL_DAILY_LIMITS.get(m, -1)
-                rpm = MODEL_RPM.get(m, "-")
+                mid = self._model_id(m)
+                used = used_today.get(mid, 0)
+                limit = MODEL_DAILY_LIMITS.get(mid, -1)
+                rpm = MODEL_RPM.get(mid, "-")
                 estimated_models = self.config.get("estimated_quota_models", [])
-                if limit == -1:
+                is_retired = _is_retired(eng, mid, self.config)
+                is_paid = eng in PAID_ENGINES and limit == -1
+                if is_retired:
+                    limit_str = S("quota_retired")
+                elif is_paid:
+                    limit_str = S("quota_paid")
+                elif limit == -1:
                     limit_str = "?"
                 elif limit == 0:
                     limit_str = no_quota
@@ -4825,9 +4995,11 @@ class LangForgeApp:
                 # 決定 tag
                 is_current = eng == cur_eng and m == cur_model
                 is_no_quota = limit == 0
-                is_unknown = limit == -1
+                is_unknown = limit == -1 and not is_paid
                 if is_current:
                     tags = ("current",)
+                elif is_retired:
+                    tags = ("retired",)
                 elif is_no_quota:
                     tags = ("no_quota",)
                 elif is_unknown:
@@ -4836,14 +5008,14 @@ class LangForgeApp:
                     tags = ("odd",) if row_idx % 2 == 0 else ("even",)
 
                 min_resp_data = self.config.get("model_min_response", {})
-                min_val = min_resp_data.get(m, -999)
+                min_val = min_resp_data.get(mid, -999)
                 if min_val == -999:
                     min_str = "--"
                 else:
                     min_str = f"{min_val}s"
 
                 self.quota_table.insert(
-                    "", "end", iid=iid, values=(eng, m, used, limit_str, rpm_str, min_str), tags=tags
+                    "", "end", iid=iid, values=(ENGINE_DISPLAY.get(eng, eng), m, used, limit_str, rpm_str, min_str), tags=tags
                 )
                 row_idx += 1
 
@@ -5264,6 +5436,18 @@ class LangForgeApp:
         except Exception as e:
             log(f"[Tab6] refresh games 失敗: {e}")
 
+    def _set_tree_empty_hint(self, tree, empty: bool):
+        """歷史清單沒有資料時，在表格中央顯示「尚無紀錄」。"""
+        lbl = getattr(tree, "_empty_lbl", None)
+        if empty:
+            if lbl is None:
+                lbl = ttk.Label(tree, foreground="gray")
+                tree._empty_lbl = lbl
+            lbl.config(text=S("history_empty"))
+            lbl.place(relx=0.5, rely=0.5, anchor="center")
+        elif lbl is not None:
+            lbl.place_forget()
+
     def _t6_load_list(self):
         T6_PAGE_SIZE = 500
         try:
@@ -5301,6 +5485,7 @@ class LangForgeApp:
                 dur_str = _fmt_duration(dur_secs)
                 if str(sid) not in existing_ids:
                     self.t6_tree.insert("", 0, iid=str(sid), values=(gname, dur_str, frames or 0, plat or "", size_str))
+            self._set_tree_empty_hint(self.t6_tree, not rows)
         except Exception as e:
             log(f"[Tab6] load list 失敗: {e}")
 
@@ -6099,6 +6284,7 @@ class LangForgeApp:
                     # 已存在但資料可能變動（如平台改名）→ 更新
                     if self.t4_tree.item(iid, "values") != new_vals:
                         self.t4_tree.item(iid, values=new_vals)
+            self._set_tree_empty_hint(self.t4_tree, not rows)
         except Exception as e:
             log(f"[Tab4] 載入清單失敗: {e}")
 
@@ -6260,6 +6446,7 @@ class LangForgeApp:
                 else:
                     if self.t5_tree.item(iid, "values") != new_vals:
                         self.t5_tree.item(iid, values=new_vals)
+            self._set_tree_empty_hint(self.t5_tree, not rows)
         except Exception as e:
             log(f"[Tab5] 載入清單失敗: {e}")
 
@@ -6867,6 +7054,25 @@ class LangForgeApp:
             self._set_status(dot, "gray")
         self._monitor_job = self.root.after(1200, self._monitor_loop)
 
+    def _mark_retired(self, eng, model):
+        """記下執行時遇到的停用模型（引擎|模型），自動切換會跳過；之後同模型成功就取消。"""
+        retired = self.config.setdefault("retired_models", [])
+        if f"{eng}|{model}" not in retired:
+            retired.append(f"{eng}|{model}")
+            self._safe_save_config()
+        self._after(0, self._refresh_quota_table)
+
+    def _snap(self, task, key, getter):
+        """取 enqueue 時的快照值；沒有快照才讀畫面元件，而且一律交給主執行緒讀。
+        （原本寫成 task.get(key, self.xxx_var.get())，預設值會先被執行，背景執行緒每次都在讀 Tk 元件）"""
+        if key in task:
+            return task[key]
+        try:
+            return self._call_in_main(getter)
+        except Exception as e:
+            log(f"[snap] 讀取 {key} 失敗: {e}")
+            return ""
+
     def _call_in_main(self, fn, timeout: float = 5.0):
         """在主執行緒執行 fn 並回傳結果；從背景執行緒呼叫時會等待主執行緒做完。
         Tkinter 不是執行緒安全的，背景執行緒要改 UI 或讀 Tk 變數都走這裡。"""
@@ -7035,6 +7241,9 @@ class LangForgeApp:
 
             def _do_fetch():
                 fetched = _fetch_models_from_api(eng, api_key)
+                # 平台清單可能還列著已停用的模型，拿掉
+                retired = RETIRED_MODELS.get(eng, {})
+                fetched = [m for m in fetched if m not in retired]
                 self.root.after(0, lambda f=fetched: _apply_fetched(f))
 
             def _apply_fetched(fetched):
@@ -7045,6 +7254,11 @@ class LangForgeApp:
                     all_models = fetched + custom_only
                     cached = self.config.setdefault("cached_models", {})
                     cached[eng] = fetched
+                    # 平台清單裡有的模型，取消執行時記下的停用紀錄（可能是暫時性的 404）
+                    retired = self.config.get("retired_models", [])
+                    for m in fetched:
+                        if f"{eng}|{m}" in retired:
+                            retired.remove(f"{eng}|{m}")
                     # 方案2：不在 MODEL_DAILY_LIMITS 且非學習到 limit=0 的新模型標記為 -1（未知）
                     learned_zero = self.config.get("learned_zero_quota", [])
                     custom_quota = self.config.get("custom_quota", {})
@@ -7156,12 +7370,17 @@ class LangForgeApp:
         model = self.model_var.get()
         used_today = self.config.get("used_today", {})
 
-        used = used_today.get(model, 0)
-        limit = MODEL_DAILY_LIMITS.get(model, -1)
-        rpm = MODEL_RPM.get(model, 0)
+        model_id = self._model_id(model)
+        used = used_today.get(model_id, 0)
+        limit = MODEL_DAILY_LIMITS.get(model_id, -1)
+        rpm = MODEL_RPM.get(model_id, 0)
 
-        if limit == 0:
+        if _is_retired(eng, model_id, self.config):
+            self.quota_label.config(text=f"▶ {model}:  {S('quota_retired')}", foreground="gray")
+        elif limit == 0:
             self.quota_label.config(text=f"▶ {model}:  {S('quota_no_free')}", foreground="red")
+        elif limit == -1 and eng in PAID_ENGINES:
+            self.quota_label.config(text=f"▶ {model}:  {used}  {S('quota_paid_hint')}", foreground="brown")
         elif limit == -1:
             self.quota_label.config(text=f"▶ {model}:  {used}/? RPD  {S('quota_unknown')}", foreground="#cc7700")
         else:
@@ -8525,10 +8744,14 @@ class LangForgeApp:
             for m in self._get_engine_models(eng):
                 search_order.append((eng, m))
         for eng, model in search_order:
-            used = self.config["used_today"].get(model, 0)
-            limit = MODEL_DAILY_LIMITS.get(model, -1)
-            # limit=-1 未知配額視為可用（實際呼叫才知道）；limit=0 跳過；其他檢查使用量
-            if limit == -1 or (limit > 0 and used < limit):
+            model_id = self._model_id(model)
+            # 已停用（內建停用表或執行時學到的）不切過去
+            if _is_retired(eng, model_id, self.config):
+                continue
+            used = self.config["used_today"].get(model_id, 0)
+            limit = MODEL_DAILY_LIMITS.get(model_id, -1)
+            # 付費引擎沒有每日上限；limit=-1 未知配額視為可用（實際呼叫才知道）；limit=0 跳過；其他檢查使用量
+            if (eng in PAID_ENGINES and limit != 0) or limit == -1 or (limit > 0 and used < limit):
                 log(f"自動切換: {ENGINE_DISPLAY[eng]} / {model} ({used}/{limit})")
                 if eng != current_eng:
                     self._save_current_key_to_config()
@@ -8689,10 +8912,10 @@ class LangForgeApp:
         return progress, guide_list
 
     def _do_guide(self, image_pil, win_title, **task):
-        eng     = task.get("snap_engine",  self.engine_var.get())
-        model   = task.get("snap_model",   self.model_var.get())
-        api_key = task.get("snap_api_key", self.api_entry.get().strip())
-        tgt_lang = task.get("snap_tgt_lang", self.tgt_lang_var.get())
+        eng     = self._snap(task, "snap_engine", lambda: self.engine_var.get())
+        model   = self._snap(task, "snap_model", lambda: self._model_id())
+        api_key = self._snap(task, "snap_api_key", lambda: self.api_entry.get().strip())
+        tgt_lang = self._snap(task, "snap_tgt_lang", lambda: self.tgt_lang_var.get())
 
         if not api_key:
             self._set_status(S("status_no_key"), "red")
@@ -8766,18 +8989,23 @@ class LangForgeApp:
             if isinstance(e, (ModuleNotFoundError, ImportError)):
                 missing = _extract_pkg_name(err_str)
                 self._set_status(S("status_pkg_missing").format(pkg=missing), "red")
-            elif "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "rate_limit" in err_str.lower():
-                retry_sec = self._parse_429_retry_delay(err_str)
-                if retry_sec:
-                    self._set_status(S("status_429_wait").format(sec=retry_sec), "red")
-                else:
-                    self._set_status(S("status_429"), "red")
-            elif "503" in err_str or "UNAVAILABLE" in err_str:
-                self._set_status(S("status_503b").format(model=model), "red")
-            elif "401" in err_str or "403" in err_str or "UNAUTHENTICATED" in err_str:
-                self._set_status(S("status_key_invalid"), "red")
             else:
-                self._set_status(S("status_guide_fail"), "red")
+                kind = _classify_api_error(e)
+                if kind in ("rate_limit", "quota_zero"):
+                    retry_sec = self._parse_429_retry_delay(err_str)
+                    if retry_sec:
+                        self._set_status(S("status_429_wait").format(sec=retry_sec), "red")
+                    else:
+                        self._set_status(S("status_429"), "red")
+                elif kind == "model_gone":
+                    self._mark_retired(eng, model)
+                    self._set_status(S("status_model_gone_short").format(engine=ENGINE_DISPLAY.get(eng, eng), model=model), "red")
+                elif kind == "unavailable":
+                    self._set_status(S("status_503b").format(model=model), "red")
+                elif kind == "auth":
+                    self._set_status(S("status_key_invalid"), "red")
+                else:
+                    self._set_status(S("status_guide_fail"), "red")
 
     def _render_guide(self, progress, guide_list, image_pil):
         if not hasattr(self, "guide_display") or not self.guide_display.winfo_exists():
@@ -8891,11 +9119,11 @@ class LangForgeApp:
     # 合併翻譯+攻略（單一 REQUEST）
     # ══════════════════════════════════════════
     def _do_combined_translate(self, image_pil, win_title, **task):
-        eng      = task.get("snap_engine",  self.engine_var.get())
-        api_key  = task.get("snap_api_key", self.api_entry.get().strip())
-        model    = task.get("snap_model",   self.model_var.get())
-        src_lang = task.get("snap_src_lang", self.src_lang_var.get())
-        tgt_lang = task.get("snap_tgt_lang", self.tgt_lang_var.get())
+        eng      = self._snap(task, "snap_engine", lambda: self.engine_var.get())
+        api_key  = self._snap(task, "snap_api_key", lambda: self.api_entry.get().strip())
+        model    = self._snap(task, "snap_model", lambda: self._model_id())
+        src_lang = self._snap(task, "snap_src_lang", lambda: self.src_lang_var.get())
+        tgt_lang = self._snap(task, "snap_tgt_lang", lambda: self.tgt_lang_var.get())
 
         if not api_key:
             self._set_status(S("status_no_key_eng").format(engine=ENGINE_DISPLAY[eng]), "red")
@@ -8947,8 +9175,8 @@ class LangForgeApp:
                 self.last_res = translations
                 self._save_translation_log(
                     translations, model, win_title, image_pil,
-                    target_window=task.get("snap_target_window", self.title_var.get().strip()),
-                    platform=task.get("snap_platform", self.platform_var.get().strip()),
+                    target_window=self._snap(task, "snap_target_window", lambda: self.title_var.get().strip()),
+                    platform=self._snap(task, "snap_platform", lambda: self.platform_var.get().strip()),
                 )
 
             # 儲存攻略紀錄
@@ -8984,18 +9212,23 @@ class LangForgeApp:
             if isinstance(e, (ModuleNotFoundError, ImportError)):
                 missing = _extract_pkg_name(err_str)
                 self._set_status(S("status_pkg_missing").format(pkg=missing), "red")
-            elif "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "rate_limit" in err_str.lower():
-                retry_sec = self._parse_429_retry_delay(err_str)
-                if retry_sec:
-                    self._set_status(S("status_429_wait").format(sec=retry_sec), "red")
-                else:
-                    self._set_status(S("status_429"), "red")
-            elif "503" in err_str or "UNAVAILABLE" in err_str:
-                self._set_status(S("status_503").format(model=model), "red")
-            elif "401" in err_str or "403" in err_str:
-                self._set_status(S("status_key_invalid2"), "red")
             else:
-                self._set_status(S("status_combined_fail"), "red")
+                kind = _classify_api_error(e)
+                if kind in ("rate_limit", "quota_zero"):
+                    retry_sec = self._parse_429_retry_delay(err_str)
+                    if retry_sec:
+                        self._set_status(S("status_429_wait").format(sec=retry_sec), "red")
+                    else:
+                        self._set_status(S("status_429"), "red")
+                elif kind == "model_gone":
+                    self._mark_retired(eng, model)
+                    self._set_status(S("status_model_gone_short").format(engine=ENGINE_DISPLAY.get(eng, eng), model=model), "red")
+                elif kind == "unavailable":
+                    self._set_status(S("status_503").format(model=model), "red")
+                elif kind == "auth":
+                    self._set_status(S("status_key_invalid2"), "red")
+                else:
+                    self._set_status(S("status_combined_fail"), "red")
 
     def _do_translate(self, image_pil, source="file", win_title="", **task):
         log(f"[進階模式] 翻譯觸發 source={source}")
@@ -9008,17 +9241,17 @@ class LangForgeApp:
             evt.wait(timeout=2)
 
         # 優先使用 enqueue 時的快照值，確保 worker thread 不直接讀取 UI 變數
-        src_lang     = task.get("snap_src_lang",     self.src_lang_var.get())
-        tgt_lang     = task.get("snap_tgt_lang",     self.tgt_lang_var.get())
-        engine_mode  = task.get("snap_engine_mode",  self.engine_mode_var.get() if getattr(self, "engine_mode_var", None) else "cloud")
-        eng          = task.get("snap_engine",       self.engine_var.get())
-        model        = task.get("snap_model",        self.model_var.get())
-        api_key      = task.get("snap_api_key",      self.api_entry.get().strip())
-        ollama_model = task.get("snap_ollama_model", self.ollama_model_var.get() if hasattr(self, "ollama_model_var") else "")
-        target_win   = task.get("snap_target_window", self.title_var.get().strip())
-        platform     = task.get("snap_platform",     self.platform_var.get().strip())
+        src_lang     = self._snap(task, "snap_src_lang", lambda: self.src_lang_var.get())
+        tgt_lang     = self._snap(task, "snap_tgt_lang", lambda: self.tgt_lang_var.get())
+        engine_mode  = self._snap(task, "snap_engine_mode", lambda: self.engine_mode_var.get() if getattr(self, "engine_mode_var", None) else "cloud")
+        eng          = self._snap(task, "snap_engine", lambda: self.engine_var.get())
+        model        = self._snap(task, "snap_model", lambda: self._model_id())
+        api_key      = self._snap(task, "snap_api_key", lambda: self.api_entry.get().strip())
+        ollama_model = self._snap(task, "snap_ollama_model", lambda: self.ollama_model_var.get() if hasattr(self, "ollama_model_var") else "")
+        target_win   = self._snap(task, "snap_target_window", lambda: self.title_var.get().strip())
+        platform     = self._snap(task, "snap_platform", lambda: self.platform_var.get().strip())
         try:
-            ollama_timeout = int(task.get("snap_ollama_timeout", self.ollama_timeout_var.get() if hasattr(self, "ollama_timeout_var") else str(OLLAMA_TIMEOUT)))
+            ollama_timeout = int(self._snap(task, "snap_ollama_timeout", lambda: self.ollama_timeout_var.get() if hasattr(self, "ollama_timeout_var") else str(OLLAMA_TIMEOUT)))
             if ollama_timeout <= 0:
                 ollama_timeout = OLLAMA_TIMEOUT
         except (ValueError, AttributeError):
@@ -9131,93 +9364,90 @@ class LangForgeApp:
         except Exception as e:
             err_str = str(e)
             log(f"{ENGINE_DISPLAY[eng]} API 呼叫失敗: {err_str}")
+            kind = _classify_api_error(e)
+            switch_reason = None   # 需要自動換模型時的原因
 
-            # ── 套件未安裝 ──
-            if isinstance(e, (ModuleNotFoundError, ImportError)):
+            if kind == "pkg_missing":
                 missing = _extract_pkg_name(err_str)
                 self._set_status(S("status_pkg_missing").format(pkg=missing), "red")
-            elif "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
-                if self._is_quota_zero(err_str):
-                    MODEL_DAILY_LIMITS[model] = 0
-                    learned = self.config.setdefault("learned_zero_quota", [])
-                    if model not in learned:
-                        learned.append(model)
-                        save_config(self.config)
-                    log(f"[quota] 學習到 {model} limit=0，已記錄，嘗試自動切換...")
-                    self._after(0, self._refresh_quota)
-                    self._after(0, self._refresh_quota_table)
-                    # 自動切換會改動引擎/模型/API Key 欄位，必須在主執行緒執行；
-                    # 切換後的新值也在主執行緒讀出來，背景執行緒不直接碰 Tk 元件
-                    def _switch_and_snap():
-                        if not self._auto_switch_model():
-                            return None
-                        return {
-                            "snap_engine":  self.engine_var.get(),
-                            "snap_model":   self.model_var.get(),
-                            "snap_api_key": self.api_entry.get().strip(),
-                        }
-                    try:
-                        switched = None if self._is_stale() else self._call_in_main(_switch_and_snap)
-                    except Exception as _sw_err:
-                        log(f"[quota] 自動切換失敗: {_sw_err}")
-                        switched = None
-                    if switched:
-                        log(f"[quota] limit=0 觸發自動切換成功，重新送出翻譯請求...")
-                        # 用新引擎/模型的快照重新加入佇列
-                        new_snap = {
-                            "snap_src_lang":      task.get("snap_src_lang", src_lang),
-                            "snap_tgt_lang":      task.get("snap_tgt_lang", tgt_lang),
-                            "snap_engine_mode":   engine_mode,
-                            **switched,
-                            "snap_ollama_model":  task.get("snap_ollama_model", ""),
-                            "snap_ollama_timeout": task.get("snap_ollama_timeout", str(OLLAMA_TIMEOUT)),
-                            "snap_target_window": target_win,
-                            "snap_platform":      platform,
-                        }
-                        retry_task = {"type": "translate", "image_pil": image_pil,
-                                      "source": source, "win_title": win_title}
-                        retry_task.update(new_snap)
-                        try:
-                            _request_queue.put_nowait(retry_task)
-                            log(f"[quota] 重試任務已加入佇列")
-                        except Exception:
-                            self._set_status(S("status_quota_exhausted_hint"), "red")
-                    else:
-                        self._set_status(S("quota_switch").format(model=model), "red")
+            elif kind == "quota_zero":
+                MODEL_DAILY_LIMITS[model] = 0
+                learned = self.config.setdefault("learned_zero_quota", [])
+                if model not in learned:
+                    learned.append(model)
+                    self._safe_save_config()
+                log(f"[quota] 學習到 {model} limit=0，已記錄，嘗試自動切換...")
+                switch_reason = "quota"
+            elif kind == "model_gone":
+                # 模型不存在或已停用：記下來，自動切換時跳過，並和額度用完一樣換下一個模型
+                self._mark_retired(eng, model)
+                log(f"[model] {ENGINE_DISPLAY[eng]} / {model} 不存在或已停用，嘗試自動切換...")
+                switch_reason = "gone"
+            elif kind == "rate_limit":
+                retry_sec = self._parse_429_retry_delay(err_str)
+                if retry_sec:
+                    LAST_REQUEST_TIME[model] = time.time() + retry_sec
+                    self._set_status(S("status_429_wait").format(sec=retry_sec), "red")
                 else:
-                    retry_sec = self._parse_429_retry_delay(err_str)
-                    if retry_sec:
-                        LAST_REQUEST_TIME[model] = time.time() + retry_sec
-                        self._set_status(S("status_429_wait").format(sec=retry_sec), "red")
-                    else:
-                        self._set_status(S("status_429"), "red")
-            # ── 503 服務繁忙 ──
-            elif "503" in err_str or "UNAVAILABLE" in err_str or "high demand" in err_str.lower():
+                    self._set_status(S("status_429"), "red")
+            elif kind == "unavailable":
                 self._set_status(S("status_503b").format(model=model), "red")
-            # ── 401/403 認證失敗 ──
-            elif "401" in err_str or "403" in err_str or "UNAUTHENTICATED" in err_str or "PERMISSION_DENIED" in err_str:
+            elif kind == "auth":
                 self._set_status(S("status_key_invalid_eng").format(engine=ENGINE_DISPLAY[eng]), "red")
-            # ── 404 找不到（含 NVCF 舊格式特判）──
-            elif "404" in err_str:
-                if "nvcf" in err_str.lower() or "Function '" in err_str:
-                    self._set_status(S("status_not_found_nvcf"), "red")
-                else:
-                    self._set_status(S("status_not_found"), "red")
-            # ── 422 不支援此功能 ──
-            elif "422" in err_str or "Unprocessable" in err_str:
+            elif kind == "unsupported":
                 self._set_status(S("status_unsupported"), "red")
-            # ── 400 請求錯誤 ──
-            elif "400" in err_str or "INVALID_ARGUMENT" in err_str:
+            elif kind == "bad_request":
                 self._set_status(S("status_bad_request"), "red")
-            # ── 500 內部錯誤 ──
-            elif "500" in err_str or "INTERNAL" in err_str:
+            elif kind == "server":
                 self._set_status(S("status_server_error").format(engine=ENGINE_DISPLAY[eng]), "red")
-            # ── 網路問題 ──
-            elif "connect" in err_str.lower() or "timeout" in err_str.lower() or "ConnectionError" in err_str:
+            elif kind == "network":
                 self._set_status(S("status_network_fail"), "red")
-            # ── 其他（不顯示原始錯誤）──
             else:
                 self._set_status(S("status_api_unknown"), "red")
+
+            if switch_reason:
+                self._after(0, self._refresh_quota)
+                self._after(0, self._refresh_quota_table)
+                # 自動切換會改動引擎/模型/API Key 欄位，必須在主執行緒執行；
+                # 切換後的新值也在主執行緒讀出來，背景執行緒不直接碰 Tk 元件
+                def _switch_and_snap():
+                    if not self._auto_switch_model():
+                        return None
+                    return {
+                        "snap_engine":  self.engine_var.get(),
+                        "snap_model":   self._model_id(),
+                        "snap_api_key": self.api_entry.get().strip(),
+                    }
+                try:
+                    switched = None if self._is_stale() else self._call_in_main(_switch_and_snap)
+                except Exception as _sw_err:
+                    log(f"[auto-switch] 自動切換失敗: {_sw_err}")
+                    switched = None
+                if switched:
+                    log(f"[auto-switch] 切換成功（原因：{switch_reason}），重新送出翻譯請求...")
+                    # 用新引擎/模型的快照重新加入佇列
+                    new_snap = {
+                        "snap_src_lang":      src_lang,
+                        "snap_tgt_lang":      tgt_lang,
+                        "snap_engine_mode":   engine_mode,
+                        **switched,
+                        "snap_ollama_model":  task.get("snap_ollama_model", ""),
+                        "snap_ollama_timeout": task.get("snap_ollama_timeout", str(OLLAMA_TIMEOUT)),
+                        "snap_target_window": target_win,
+                        "snap_platform":      platform,
+                    }
+                    retry_task = {"type": "translate", "image_pil": image_pil,
+                                  "source": source, "win_title": win_title}
+                    retry_task.update(new_snap)
+                    try:
+                        _request_queue.put_nowait(retry_task)
+                        log("[auto-switch] 重試任務已加入佇列")
+                    except Exception:
+                        self._set_status(S("status_quota_exhausted_hint"), "red")
+                elif switch_reason == "quota":
+                    self._set_status(S("quota_switch").format(model=model), "red")
+                else:
+                    self._set_status(S("status_model_gone").format(engine=ENGINE_DISPLAY[eng], model=model), "red")
             res = []
             _api_call_failed = True
 
@@ -9225,9 +9455,13 @@ class LangForgeApp:
             self.last_res = res
             self.config["used_today"][model] = self.config["used_today"].get(model, 0) + 1
             self.config[eng] = api_key
-            # 非內建模型：翻譯成功表示此模型可用，持久化配額資訊
+            # 之前被記為停用、這次又成功（例如暫時 404）：取消停用紀錄
+            _retired = self.config.get("retired_models", [])
+            if f"{eng}|{model}" in _retired:
+                _retired.remove(f"{eng}|{model}")
+            # 非內建模型：翻譯成功表示此模型可用，持久化配額資訊（付費引擎不設每日上限）
             built_in_models = [m for models in ENGINE_MODELS.values() for m in models]
-            if model not in built_in_models:
+            if model not in built_in_models and eng not in PAID_ENGINES:
                 cur_limit = MODEL_DAILY_LIMITS.get(model, -1)
                 if cur_limit == -1:
                     # 成功代表有額度，用保守預設值標記為「已確認可用」
