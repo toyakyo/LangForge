@@ -2404,12 +2404,12 @@ ENGINE_CALLERS = {
 }
 
 
-# 「模型不存在、已停用」的錯誤訊息關鍵字（小寫比對）
-_MODEL_GONE_KEYWORDS = (
-    "model_not_found", "model not found", "decommissioned", "does not exist",
-    "no longer supported", "no longer available", "has been deprecated", "is deprecated",
-    "has been retired", "was retired", "unknown model", "invalid model", "model_deprecated",
-)
+# 「模型不存在、已停用」的錯誤訊息（小寫比對）
+# 泛用字眼要緊接在 model 之後才算，避免把「某參數已不支援此模型」誤判成模型停用
+_MODEL_GONE_RE = re.compile(
+    r"model_not_found|model not found|model_deprecated|decommissioned|unknown model|invalid model|"
+    r"\bmodel\b[^.,;]{0,80}?(?:does not exist|no longer supported|no longer available|"
+    r"(?:is|has been) deprecated|(?:was|has been) retired)")
 
 
 def _api_error_status(e):
@@ -2441,7 +2441,7 @@ def _classify_api_error(e) -> str:
         return "quota_zero" if "limit: 0" in msg else "rate_limit"
     if status in (404, 410) or "nvcf" in low or "function '" in low:
         return "model_gone"
-    if any(k in low for k in _MODEL_GONE_KEYWORDS):
+    if _MODEL_GONE_RE.search(low):
         return "model_gone"
     if status in (401, 403) or "UNAUTHENTICATED" in msg or "PERMISSION_DENIED" in msg:
         return "auth"
